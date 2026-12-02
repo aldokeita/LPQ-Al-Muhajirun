@@ -15,6 +15,7 @@ import DailyPaymentRecap from './DailyPaymentRecap';
 import AnnualPaymentRecap from './AnnualPaymentRecap';
 import PaymentPeriodExportButtons from './PaymentPeriodExportButtons';
 import { buildBillingStatus, buildReceiptRecap, formatRecapDate, makeItemPaymentRows, moneyTotal, receiptItemName } from '@/lib/paymentPeriodRecap';
+import { buildMonthlyPaymentReport } from '@/lib/monthlyPaymentReport';
 import { getJakartaDateParts, getPaymentDateParts } from '@/lib/dailyPaymentRecap';
 
 const months = MONTH_NAMES;
@@ -164,30 +165,9 @@ const PaymentRecap = () => {
   const totalIncome = useMemo(() => moneyTotal(recapData.map((row) => row.jumlah)), [recapData]);
   const period = (selectedMonth === 'all' ? 'Semua Bulan' : monthNumberToName(selectedMonthToNumber(selectedMonth))) + ' ' + selectedYear;
   const filename = 'rekap-pembayaran-bulanan-' + selectedYear + '-' + (selectedMonth === 'all' ? 'semua-bulan' : String(Number(selectedMonth) + 1).padStart(2, '0'));
-  const monthlyReport = recapView !== 'monthly' ? null : activeTab === 'status' ? {
-    title: 'Rekap Bulanan · Status Pembayaran SPP', period,
-    basis: selectedMonth === 'all' ? 'Tagihan · Sudah bayar minimal sekali' : 'Berdasarkan periode tagihan',
-    filename: filename + '-status-spp',
-    tables: [
-      { name: 'Ringkasan', headers: ['Indikator', 'Jumlah Santri', 'Nominal'], widths: [42, 22, 29], currency: [2],
-        rows: [['Santri Sudah Bayar SPP', totalPaid], ['Santri Belum Bayar SPP', totalUnpaid], ['Total Pemasukan SPP', null, totalIncome]] },
-      { name: 'Status Pembayaran SPP', headers: ['No', 'Nama Santri', 'Sesi', 'Status', 'Jumlah', 'Tanggal Bayar Terakhir'],
-        widths: [8, 40, 15, 20, 22, 25], currency: [4],
-        rows: recapData.map((row, index) => [index + 1, row.nama_lengkap, row.sesi_mengaji, row.status_spp, row.jumlah, formatRecapDate(row.tanggal_pembayaran)]) },
-    ],
-  } : {
-    title: 'Rekap Bulanan · Pemasukan per Item', period, basis: 'Berdasarkan tanggal pembayaran',
-    filename: filename + '-per-item',
-    tables: [
-      { name: 'Pemasukan per Item', headers: ['Item', 'Jumlah Transaksi', 'Nominal'], widths: [48, 22, 30], currency: [2],
-        rows: [...itemRecapData.map((item) => [item.name, item.count, item.value]),
-          ['Total', monthlyReceipts.transactions.length, monthlyReceipts.total]] },
-      { name: 'Detail Transaksi', headers: ['Item', 'Nama Santri', 'Sesi', 'Nominal', 'Tanggal Bayar', 'Periode Tagihan'],
-        widths: [33, 38, 14, 24, 18, 24], currency: [3],
-        rows: makeItemPaymentRows(monthlyReceipts.transactions, allSantri).map((row) =>
-          [receiptItemName(row.catatan), row.nama_lengkap, row.sesi_mengaji, Number(row.jumlah || 0), formatRecapDate(row.tanggal_pembayaran), row.periode_tagihan]) },
-    ],
-  };
+  const monthlyReport = recapView === 'monthly' ? buildMonthlyPaymentReport({
+    activeTab, period, filename, allMonths: selectedMonth === 'all', recapData, monthlyReceipts, allSantri,
+  }) : null;
 
   const tabs = [
     { id: 'status', label: 'Status Pembayaran SPP', icon: ListChecks },

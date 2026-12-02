@@ -59,11 +59,10 @@ export const printDailyPaymentHtml = (report) => {
   printWindow.document.close();
 };
 
-export const buildDailyPaymentPdf = (report) => {
-  const { payments, adultSppPayments, expenses, summary, periodLabel, methodLabel } = report;
+export const createDailyPaymentPdfLayout = (report, title) => {
+  const { periodLabel, methodLabel } = report;
   const { branding, generatedLabel } = getDailyReportMetadata(report);
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  const autoTable = (options) => doc.autoTable(options);
   const headedPages = new Set();
   const drawHeader = () => {
     const page = doc.internal.getCurrentPageInfo().pageNumber;
@@ -82,7 +81,7 @@ export const buildDailyPaymentPdf = (report) => {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
     doc.text(doc.splitTextToSize(branding.address, 220), 148.5, 32, { align: 'center' });
     doc.setDrawColor(15, 118, 110); doc.line(14, 40, 283, 40);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('Rekap Harian', 14, 47);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(title, 14, 47);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(`${periodLabel} | ${methodLabel}`, 14, 53);
   };
   const tableOptions = {
@@ -93,8 +92,23 @@ export const buildDailyPaymentPdf = (report) => {
     footStyles: { fillColor: [229, 241, 238], textColor: [23, 32, 51] },
     showHead: 'everyPage', showFoot: 'lastPage', rowPageBreak: 'avoid', didDrawPage: drawHeader,
   };
+  const finish = () => {
+    const pageCount = doc.getNumberOfPages();
+    for (let page = 1; page <= pageCount; page += 1) {
+      doc.setPage(page); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(83, 96, 120);
+      doc.text(`Diekspor ${generatedLabel}`, 14, 202);
+      doc.text(`Halaman ${page} dari ${pageCount}`, 283, 202, { align: 'right' });
+    }
+    return doc;
+  };
   drawHeader();
-  autoTable({ ...tableOptions, startY: 64, head: [['Ringkasan', 'Nominal']],
+  return { doc, tableOptions, drawHeader, finish };
+};
+
+export const buildDailyPaymentPdf = (report) => {
+  const { payments, adultSppPayments, expenses, summary } = report;
+  const { doc, tableOptions, drawHeader, finish } = createDailyPaymentPdfLayout(report, 'Rekap Harian');
+  doc.autoTable({ ...tableOptions, startY: 64, head: [['Ringkasan', 'Nominal']],
     body: getDailyReportIndicators(summary).map(([label, value]) => [label, formatRupiah(value)]),
     columnStyles: { 1: { halign: 'right' } },
   });
@@ -112,7 +126,7 @@ export const buildDailyPaymentPdf = (report) => {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(title, 14, cursor);
     doc.setFont('helvetica', 'normal');
     const foot = [{ content: `Total ${title}`, colSpan: headers.length - 2 }, formatRupiah(total), ''];
-    autoTable({ ...tableOptions, startY: cursor + 4, head: [headers],
+    doc.autoTable({ ...tableOptions, startY: cursor + 4, head: [headers],
       body: rows.length ? rows : [[{ content: emptyLabel, colSpan: headers.length }]],
       foot: [headers.length === 4 ? [{ content: `Total ${title}`, colSpan: 3 }, formatRupiah(total)] : foot],
       columnStyles,
@@ -123,13 +137,7 @@ export const buildDailyPaymentPdf = (report) => {
   addTable('Seluruh Pembayaran', DAILY_REPORT_PAYMENT_HEADERS, buildDailyPaymentReportRows(payments), summary.total, 'Belum ada pembayaran untuk filter ini.', paymentWidths);
   addTable('SPP Dewasa', DAILY_REPORT_PAYMENT_HEADERS, buildDailyPaymentReportRows(adultSppPayments), summary.adultSppTotal, 'Belum ada pembayaran SPP Dewasa untuk filter ini.', paymentWidths);
   addTable('Pengeluaran', ['No', 'Kategori', 'Keterangan', 'Nominal'], expenses.map((expense, index) => [index + 1, expense.kategori, expense.deskripsi, formatRupiah(expense.jumlah)]), summary.expenseTotal, 'Belum ada pengeluaran pada tanggal ini.', { 0: { cellWidth: 10 }, 3: { halign: 'right', cellWidth: 35 } });
-  const pageCount = doc.getNumberOfPages();
-  for (let page = 1; page <= pageCount; page += 1) {
-    doc.setPage(page); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(83, 96, 120);
-    doc.text(`Diekspor ${generatedLabel}`, 14, 202);
-    doc.text(`Halaman ${page} dari ${pageCount}`, 283, 202, { align: 'right' });
-  }
-  return doc;
+  return finish();
 };
 
 export const downloadDailyPaymentPdf = (report) => buildDailyPaymentPdf(report).save(getDailyReportFilename(report, 'pdf'));

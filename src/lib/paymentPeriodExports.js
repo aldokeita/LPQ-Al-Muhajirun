@@ -3,11 +3,14 @@ import { applyPlugin } from 'jspdf-autotable';
 import { formatPeriodRupiah } from './paymentPeriodRecap.js';
 import { getDailyReportMetadata } from './dailyPaymentReportAdapters.js';
 
+import { buildMonthlyPaymentPdf, buildMonthlyPaymentWorkbook } from './monthlyPaymentExports.js';
+
 applyPlugin(jsPDF);
 const GREEN = '0F766E';
 const fill = (color) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + color } });
 
 export const buildPaymentPeriodPdf = (report) => {
+  if (report.kind === 'monthly') return buildMonthlyPaymentPdf(report);
   const { branding, generatedLabel } = getDailyReportMetadata(report);
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const drawHeading = () => {
@@ -68,6 +71,7 @@ export const buildPaymentPeriodPdf = (report) => {
 };
 
 export const buildPaymentPeriodWorkbook = async (report) => {
+  if (report.kind === 'monthly') return buildMonthlyPaymentWorkbook(report);
   const { default: ExcelJS } = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
   const { branding, generatedLabel } = getDailyReportMetadata(report);
