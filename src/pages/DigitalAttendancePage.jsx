@@ -13,25 +13,21 @@ import {
   Clock,
   ArrowLeft,
   Activity,
-  Sun,
-  Moon,
-  Tv,
-  Gamepad2,
   Crown,
   Globe2,
   Book,
   Users,
   Briefcase,
+  Library,
   Star,
   ArrowRight,
-  Dices,
-  Trophy,
-  Library,
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import SantriLeaderboardDialog from '@/components/dashboard/shared/SantriLeaderboardDialog';
+import AttendanceMenu from '@/components/attendance-themes/AttendanceMenu';
+import ThemedAttendanceKiosk from '@/components/attendance-themes/ThemedAttendanceKiosk';
+import { useAttendanceThemePreference } from '@/components/attendance-themes/useAttendanceThemePreference';
+import { toKioskView } from '@/components/attendance-themes/kioskView';
+import { useAttendanceKioskStats } from '@/hooks/useAttendanceKioskStats';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
@@ -49,7 +45,6 @@ import {
   normalizeAttendanceSessionName,
   resolveSantriAttendanceSession,
 } from '@/utils/AttendanceStatusLogic';
-import { enableGameFeatures } from '@/lib/featureFlags';
 import {
   buildSantriAttendancePayload,
   getAttendanceErrorMessage,
@@ -390,26 +385,11 @@ const DigitalAttendancePage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [levelConfig, setLevelConfig] = useState(null);
   const [papanPeringkatTerbuka, setPapanPeringkatTerbuka] = useState(false);
-  // Kios dibuka terus di perangkat yang sama, jadi pilihan lipat pintasannya
-  // diingat. localStorage bisa melempar di mode privat, dan nilai awalnya cukup
-  // "terbuka" kalau tidak terbaca.
-  const [pintasanTerbuka, setPintasanTerbuka] = useState(() => {
-    try {
-      return localStorage.getItem('lpq_pintasan_kios') !== 'tertutup';
-    } catch {
-      return true;
-    }
-  });
   const inputRef = useRef(null);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('lpq_pintasan_kios', pintasanTerbuka ? 'terbuka' : 'tertutup');
-    } catch {
-      // Tidak bisa disimpan bukan alasan untuk merusak halaman.
-    }
-  }, [pintasanTerbuka]);
-
+  const { theme, mode, setTheme, toggleMode } = useAttendanceThemePreference();
+  const isThemed = theme !== 'klasik';
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const kioskStats = useAttendanceKioskStats(isThemed, lastScan);
   useEffect(() => {
       const fetchConfig = async () => {
           const { data } = await queryOne({ table: 'website_content', columns: ['content'], filters: [{ column: 'key', op: 'eq', value: 'level_config' }] });
@@ -456,14 +436,22 @@ const DigitalAttendancePage = () => {
       };
   };
 
-  const forceFocus = () => { if (inputRef.current) { inputRef.current.focus(); } };
+  const forceFocus = useCallback(() => {
+    if (document.activeElement?.closest('[data-attendance-controls], [role="dialog"]')) return;
+    inputRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     forceFocus();
-    const reFocusHandler = () => setTimeout(forceFocus, 100);
+    let timeout;
+    const reFocusHandler = (event) => {
+      if (event.target.closest?.('button, a, input, [data-attendance-controls], [role="dialog"]')) return;
+      clearTimeout(timeout);
+      timeout = setTimeout(forceFocus, 100);
+    };
     window.addEventListener('click', reFocusHandler);
-    return () => window.removeEventListener('click', reFocusHandler);
-  }, [lastScan]);
+    return () => { clearTimeout(timeout); window.removeEventListener('click', reFocusHandler); };
+  }, [forceFocus, isLoading, theme]);
 
   // --- processScan (ALL business logic preserved exactly) ---
   const processScan = async (tagToProcess) => {
@@ -1298,10 +1286,30 @@ const DigitalAttendancePage = () => {
   };
 
   // --- Render ---
+  const menu = {
+    theme,
+    setTheme,
+    isDark: isThemed ? mode === 'dark' : isDark,
+    onToggleMode: isThemed ? toggleMode : toggleTheme,
+    mediaOpen,
+    onToggleMedia: () => setMediaOpen((value) => !value),
+    onLeaderboard: () => setPapanPeringkatTerbuka(true),
+    onResumeScan: () => inputRef.current?.focus(),
+  };
   return (
     <>
       <Helmet><title>Absensi Digital - LPQ Al-Muhajirun</title></Helmet>
-      <div className="attendance-page">
+      {isThemed ? (
+        <ThemedAttendanceKiosk
+          theme={theme}
+          mode={mode}
+          view={toKioskView(lastScan, { levelConfig })}
+          sessionTimes={sessionTimes}
+          stats={kioskStats}
+          input={{ ref: inputRef, value: rfidTag, onChange: (event) => setRfidTag(event.target.value), onSubmit: handleRfidSubmit, isLoading }}
+          menu={menu}
+        />
+      ) : <div className="attendance-page">
         {/* Background */}
         <div className="attendance-page__bg" aria-hidden="true" />
 
@@ -1318,87 +1326,7 @@ const DigitalAttendancePage = () => {
             </button>
           </div>
           <div className="attendance-header__right">
-            {/* Tombol pintasan dilipat ke balik satu tombol supaya header kios tidak
-                ramai. Pilihannya diingat per peramban, karena kios biasanya dibuka
-                terus di perangkat yang sama dan tidak perlu dilipat ulang tiap kali. */}
-            <button
-              className="attendance-header__icon-btn"
-              onClick={() => setPintasanTerbuka((v) => !v)}
-              title={pintasanTerbuka ? 'Sembunyikan pintasan' : 'Tampilkan pintasan'}
-              aria-label={pintasanTerbuka ? 'Sembunyikan pintasan' : 'Tampilkan pintasan'}
-              aria-expanded={pintasanTerbuka}
-              aria-controls="attendance-header-shortcuts"
-            >
-              {pintasanTerbuka ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-            </button>
-
-            <div
-              id="attendance-header-shortcuts"
-              className={`attendance-header__shortcuts ${pintasanTerbuka ? 'is-terbuka' : 'is-tertutup'}`}
-              hidden={!pintasanTerbuka}
-            >
-            {enableGameFeatures && (
-              <>
-                <button
-                  className="attendance-header__action-btn attendance-header__action-btn--gatcha"
-                  onClick={() => navigate('/gatcha-game')}
-                  title="Play Gatcha"
-                  aria-label="Play Gatcha"
-                >
-                  <Gamepad2 className="w-4 h-4" />
-                  <span>Gatcha</span>
-                </button>
-                <button
-                  className="attendance-header__action-btn attendance-header__action-btn--quiz"
-                  onClick={() => navigate('/quiz-hafalan')}
-                  title="Play Quiz"
-                  aria-label="Play Quiz"
-                >
-                  <Library className="w-4 h-4" />
-                  <span>Quiz</span>
-                </button>
-                <button
-                  className="attendance-header__action-btn attendance-header__action-btn--random"
-                  onClick={() => navigate('/random-name')}
-                  title="Acak Nama"
-                  aria-label="Acak Nama"
-                >
-                  <Dices className="w-4 h-4" />
-                  <span>Acak Nama</span>
-                </button>
-                <button
-                  className="attendance-header__action-btn attendance-header__action-btn--hijaiyah"
-                  onClick={() => navigate('/hijaiyah-game')}
-                  title="Play Hijaiyah"
-                  aria-label="Play Hijaiyah"
-                >
-                  <BookOpen className="w-4 h-4" />
-                  <span>Hijaiyah</span>
-                </button>
-              </>
-            )}
-            <button
-              className="attendance-header__action-btn attendance-header__action-btn--tv"
-              onClick={() => navigate('/tv-display-mode')}
-              title="TV Display Mode"
-              aria-label="TV Display Mode"
-            >
-              <Tv className="w-4 h-4" />
-              <span>TV Display</span>
-            </button>
-            <button
-              className="attendance-header__action-btn attendance-header__action-btn--leaderboard"
-              onClick={() => setPapanPeringkatTerbuka(true)}
-              title="Papan Peringkat Poin"
-              aria-label="Papan Peringkat Poin"
-            >
-              <Trophy className="w-4 h-4" />
-              <span>Peringkat</span>
-            </button>
-            </div>
-            <button className="attendance-header__icon-btn" onClick={toggleTheme} title={isDark ? 'Mode Terang' : 'Mode Gelap'} aria-label={isDark ? 'Mode Terang' : 'Mode Gelap'}>
-              {isDark ? <Sun className="w-4 h-4" style={{ color: 'hsl(var(--att-amber))' }} /> : <Moon className="w-4 h-4" />}
-            </button>
+            <AttendanceMenu {...menu} variant="klasik" buttonClassName="attendance-header__icon-btn" />
             <div className="attendance-header__system-chip">
               <span className="attendance-header__system-dot" />
               <span>SYSTEM ONLINE</span>
@@ -1439,15 +1367,16 @@ const DigitalAttendancePage = () => {
             <p className="attendance-scan-area__hint">Silakan tap kartu untuk scan absen</p>
           </div>
 
-          <MediaPlayerWidget />
+
         </main>
 
         {/* Footer */}
         <footer className="attendance-footer">
           <p className="attendance-footer__text">LPQ AL-MUHAJIRUN &bull; DIGITAL ATTENDANCE SYSTEM v5.0</p>
         </footer>
-      </div>
+      </div>}
 
+      <div className="atk-media" hidden={!mediaOpen}><MediaPlayerWidget /></div>
       <SantriLeaderboardDialog open={papanPeringkatTerbuka} onOpenChange={setPapanPeringkatTerbuka} />
     </>
   );
