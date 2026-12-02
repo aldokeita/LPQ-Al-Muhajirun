@@ -3,6 +3,8 @@ import ExcelJS from 'exceljs';
 import { buildBillingStatus, buildReceiptRecap, formatRecapDate } from '../src/lib/paymentPeriodRecap.js';
 import { buildPaymentPeriodPdf, buildPaymentPeriodWorkbook } from '../src/lib/paymentPeriodExports.js';
 
+import { buildMonthlyPaymentReport } from '../src/lib/monthlyPaymentReport.js';
+
 const base = { status: 'paid', santri_id: 'a', bulan: 12, tahun: 2025, catatan: 'SPP (100k) (Desember 2025)' };
 const payments = [
   { ...base, tanggal_pembayaran: '2026-01-01', jumlah: '100.10' },
@@ -55,3 +57,52 @@ assert.match(pdfText, /Rekap Pembayaran Tahunan/);
 assert.match(pdfText, /Santri 89/);
 assert.match(pdfText, /Belum ada data/);
 console.log('Payment period reports passed: billing/receipt boundaries, totals, workbook round-trip, and PDF pagination.');
+
+const monthlyOptions = {
+  period: 'Desember 2025',
+  filename: 'rekap-pembayaran-bulanan-2025-12',
+  recapData: billing.map((row) => ({
+    ...row, nama_lengkap: row.id === 'a' ? 'Santri Lunas' : 'Santri Belum Lunas', sesi_mengaji: 'Sore',
+  })),
+  monthlyReceipts: buildReceiptRecap(payments, 2026, 1),
+  allSantri: [{ id: 'a', nama_lengkap: 'Santri Lunas', sesi_mengaji: 'Sore' }],
+};
+const monthly = buildMonthlyPaymentReport({ ...monthlyOptions, activeTab: 'status' });
+const monthlyWorkbook = await buildPaymentPeriodWorkbook(monthly);
+const monthlyReopened = new ExcelJS.Workbook();
+await monthlyReopened.xlsx.load(await monthlyWorkbook.xlsx.writeBuffer());
+const statusSheet = monthlyReopened.getWorksheet('Status Pembayaran SPP');
+assert.equal(statusSheet.getCell('B11').value, 'Santri Lunas');
+assert.equal(statusSheet.getCell('A11').value, 1);
+assert.equal(statusSheet.getCell('E12').value, 210.3);
+assert.equal(statusSheet.getCell('B12').value, null);
+assert.equal(statusSheet.getCell('A5').border.bottom.style, 'medium');
+assert.equal(statusSheet.views[0].ySplit, 10);
+assert.equal(statusSheet.pageSetup.printTitlesRow, '1:10');
+assert.match(statusSheet.getCell('E11').numFmt, /Rp/);
+for (const address of ['A10', 'F10', 'A11', 'F11', 'B12', 'F12']) {
+  const cell = statusSheet.getCell(address);
+  for (const side of ['top', 'bottom', 'left', 'right']) assert.equal(cell.border[side].style, 'thin');
+}
+const monthlyPdfText = buildPaymentPeriodPdf(monthly).output();
+assert.match(monthlyPdfText, /Rekap Bulanan/);
+assert.match(monthlyPdfText, /Santri Lunas/);
+assert.doesNotMatch(monthlyPdfText, /Belum (Lunas|Bayar)/);
+assert.match(monthlyPdfText, /Total Pemasukan SPP/);
+
+const emptyMonthly = buildMonthlyPaymentReport({ ...monthlyOptions, activeTab: 'status', recapData: [monthlyOptions.recapData[1]] });
+assert.match((await buildPaymentPeriodWorkbook(emptyMonthly)).getWorksheet('Status Pembayaran SPP').getCell('A11').value, /Belum ada pembayaran/);
+assert.match(buildPaymentPeriodPdf(emptyMonthly).output(), /Belum ada pembayaran/);
+
+const monthlyItems = buildMonthlyPaymentReport({ ...monthlyOptions, period: 'Januari 2026', activeTab: 'item' });
+const itemsWorkbook = await buildPaymentPeriodWorkbook(monthlyItems);
+assert.equal(itemsWorkbook.getWorksheet('Pemasukan per Item').getCell('C12').value, 150.3);
+assert.equal(itemsWorkbook.getWorksheet('Detail Transaksi').getCell('B12').value, 'Santri Lunas');
+assert.equal(itemsWorkbook.getWorksheet('Detail Transaksi').getCell('D13').value, 150.3);
+const detail = monthlyItems.tables[1];
+detail.rows = Array.from({ length: 90 }, (_, index) => [detail.rows[0][0], 'Santri ' + index, ...detail.rows[0].slice(2)]);
+const monthlyItemsPdf = buildPaymentPeriodPdf(monthlyItems);
+assert.ok(monthlyItemsPdf.getNumberOfPages() > 2);
+assert.match(monthlyItemsPdf.output(), /Santri 89/);
+assert.match(monthlyItemsPdf.output(), /Halaman 2 dari/);
+console.log('Monthly reports passed: paid-only status, receipt basis, Excel borders and totals, PDF pagination and empty states.');
