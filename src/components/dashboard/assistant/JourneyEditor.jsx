@@ -8,7 +8,7 @@ import { toast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import { buildJourney, JOURNEY_RATINGS, STAGE_STATUS } from '@/lib/hafalanJourney';
 import { fetchSantriJourney, saveJourneyStage } from '@/lib/hafalanJourneyAdapters';
-import { Walker } from '@/components/dashboard/assistant/JourneyCards';
+import { PinIcon, StageIcon } from '@/components/dashboard/assistant/JourneyCards';
 
 // Data perjalanan satu santri: dimuat saat jenis kartu "perjalanan" dipilih, lalu diperbarui
 // secara optimistis tiap kali guru mengubah status atau penilaian satu tahap.
@@ -64,12 +64,12 @@ const RATING_STYLE = {
 };
 const RATING_BOX = { sangat_kuat: 'border-emerald-600 bg-emerald-600', kuat: 'border-sky-600 bg-sky-600', perlu_diperbaiki: 'border-amber-600 bg-amber-600' };
 
-const StageNode = ({ status }) => (
+const StageNode = ({ stage, status }) => (
   <span aria-hidden="true" className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] border-2',
     status === 'tuntas' && 'border-emerald-600 bg-emerald-600 text-white',
     status === 'proses' && 'border-emerald-600 bg-background text-emerald-700 dark:text-emerald-300',
     status === 'belum' && 'border-dashed border-slate-300 bg-muted text-slate-400 dark:border-slate-600')}>
-    <Walker size={22} />
+    <StageIcon stage={stage} size={22} />
   </span>
 );
 
@@ -96,6 +96,7 @@ const JourneyEditor = ({ state, info, onInfoChange }) => {
     );
   }
   if (!journey) return null;
+  const hereIndex = journey.currentIndex === -1 ? journey.stages.length - 1 : journey.currentIndex;
 
   return (
     <div className="space-y-4">
@@ -137,10 +138,17 @@ const JourneyEditor = ({ state, info, onInfoChange }) => {
             return (
               <li key={stage.key} className="grid gap-2.5 px-3 py-3">
                 <div className="flex items-center gap-3">
-                  <StageNode status={stage.status} />
+                  <StageNode stage={stage.key} status={stage.status} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Tahap {index + 1}</p>
-                    <p className="truncate text-sm font-semibold">{stage.label}</p>
+                    <p className="flex items-center gap-2 text-sm font-semibold">
+                      <span className="truncate">{stage.label}</span>
+                      {index === hereIndex && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white dark:bg-white dark:text-slate-900">
+                          <PinIcon size={11} /> Posisi santri
+                        </span>
+                      )}
+                    </p>
                   </div>
                   {saving
                     ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Menyimpan" />
