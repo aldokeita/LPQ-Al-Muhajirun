@@ -21,7 +21,7 @@ const colorOf = (key) => STAGE_COLORS[key] || STAGE_COLORS.surat;
 const RATING_LEVEL = { sangat_kuat: 3, kuat: 2, perlu_diperbaiki: 1 };
 
 // Ikon khas setiap tahap (garis 24×24): tangan berdoa, mihrab sajadah, mushaf terbuka,
-// kaca pembesar (bacaan gharib), huruf hijaiyah ta (tajwid), dan toga wisuda (finishing).
+// huruf ghain (gharib), huruf ta (tajwid), dan toga wisuda (finishing).
 const STAGE_ICON_PATHS = {
   doa: (
     <>
@@ -44,13 +44,10 @@ const STAGE_ICON_PATHS = {
       <path d="M12 7v13.5" />
     </>
   ),
+  // Huruf ghain (غ): bacaan gharib.
   gharib: (
-    <>
-      <circle cx="10.5" cy="10.5" r="6" />
-      <path d="M20 20l-5.2-5.2" />
-      <path d="M8 11.5c.8 1.1 3.4 1.2 4.6-.4" />
-      <circle cx="10.5" cy="8" r=".7" fill="currentColor" />
-    </>
+    <text x="12" y="15" textAnchor="middle" fontFamily={ARABIC} fontWeight="700" fontSize="22" fill="currentColor" stroke="currentColor" strokeWidth="0.7"
+      style={{ fontFamily: ARABIC }}>غ</text>
   ),
   // Huruf ta (ت): tajwid adalah ilmu melafalkan huruf dengan benar.
   tajwid: (
