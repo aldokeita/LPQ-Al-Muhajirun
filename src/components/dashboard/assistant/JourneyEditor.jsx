@@ -8,7 +8,7 @@ import { toast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import { buildJourney, JOURNEY_RATINGS, STAGE_STATUS } from '@/lib/hafalanJourney';
 import { fetchSantriJourney, saveJourneyStage } from '@/lib/hafalanJourneyAdapters';
-import { PinIcon, StageIcon } from '@/components/dashboard/assistant/JourneyCards';
+import { PinIcon, STAGE_COLORS, StageIcon } from '@/components/dashboard/assistant/JourneyCards';
 
 // Data perjalanan satu santri: dimuat saat jenis kartu "perjalanan" dipilih, lalu diperbarui
 // secara optimistis tiap kali guru mengubah status atau penilaian satu tahap.
@@ -64,14 +64,19 @@ const RATING_STYLE = {
 };
 const RATING_BOX = { sangat_kuat: 'border-emerald-600 bg-emerald-600', kuat: 'border-sky-600 bg-sky-600', perlu_diperbaiki: 'border-amber-600 bg-amber-600' };
 
-const StageNode = ({ stage, status }) => (
-  <span aria-hidden="true" className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] border-2',
-    status === 'tuntas' && 'border-emerald-600 bg-emerald-600 text-white',
-    status === 'proses' && 'border-emerald-600 bg-background text-emerald-700 dark:text-emerald-300',
-    status === 'belum' && 'border-dashed border-slate-300 bg-muted text-slate-400 dark:border-slate-600')}>
-    <StageIcon stage={stage} size={22} />
-  </span>
-);
+// Titik tahap memakai warna tahap yang sama dengan poster (spektrum enam warna).
+const StageNode = ({ stage, status }) => {
+  const c = STAGE_COLORS[stage];
+  const style = status === 'tuntas' ? { background: c.solid, borderColor: c.solid, color: '#fff' }
+    : status === 'proses' ? { borderColor: c.solid, color: c.solid } : undefined;
+  return (
+    <span aria-hidden="true" style={style} className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2',
+      status === 'proses' && 'bg-background',
+      status === 'belum' && 'border-dashed border-slate-300 bg-muted text-slate-400 dark:border-slate-600')}>
+      <StageIcon stage={stage} size={20} stroke={2} />
+    </span>
+  );
+};
 
 const segmentClass = (active) => cn(
   'min-h-[40px] rounded-lg px-2.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',

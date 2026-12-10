@@ -1,17 +1,24 @@
 import React from 'react';
 import { fillPesan } from '@/lib/santriCards';
 import { ratingLabel, statusLabel } from '@/lib/hafalanJourney';
-import {
-  ARABIC, Avatar, Blob, Brand, BuildingBackdrop, CARD_H, CARD_W, ContactFooter, initialsOf, SANS, StarPattern,
-} from '@/components/dashboard/assistant/SantriCards';
+import { CARD_H, CARD_W, ContactFooter, initialsOf, SANS } from '@/components/dashboard/assistant/SantriCards';
 
 // Poster Peta Perjalanan Hafalan, 540×675 (diekspor 2× menjadi 1080×1350, rasio 4:5).
-// Warna ditulis langsung agar hasil ekspor sama di mode terang maupun gelap.
+// Arah visual: minimalis, modern, penuh warna. Setiap tahap punya warna sendiri sehingga
+// perjalanan terbaca sebagai spektrum. Warna ditulis langsung agar ekspor sama di mode terang
+// maupun gelap. Hanya bobot Outfit 400/500/700/800 yang ditanam saat ekspor.
 
-const RATING_TONES = {
-  light: { sangat_kuat: '#059669', kuat: '#0284c7', perlu_diperbaiki: '#d97706' },
-  dark: { sangat_kuat: '#34d399', kuat: '#38bdf8', perlu_diperbaiki: '#fbbf24' },
+export const STAGE_COLORS = {
+  doa: { solid: '#FF5D5D', tint: '#FFE4E1', deep: '#B42A2A' },
+  sholat: { solid: '#FF9F1C', tint: '#FFEDD2', deep: '#9A5200' },
+  surat: { solid: '#2EC27E', tint: '#D9F5E7', deep: '#12744A' },
+  gharib: { solid: '#1FB6D5', tint: '#D7F3FA', deep: '#0A6F87' },
+  tajwid: { solid: '#4F6BFF', tint: '#E1E6FF', deep: '#2B40C4' },
+  finishing: { solid: '#A259FF', tint: '#EEE3FF', deep: '#6A2BC2' },
 };
+const colorOf = (key) => STAGE_COLORS[key] || STAGE_COLORS.surat;
+
+const RATING_LEVEL = { sangat_kuat: 3, kuat: 2, perlu_diperbaiki: 1 };
 
 // Ikon khas setiap tahap (garis 24×24): tangan berdoa, mihrab sajadah, mushaf terbuka,
 // kaca pembesar (bacaan gharib), gelombang suara (tajwid), dan medali khatam.
@@ -71,78 +78,103 @@ export const PinIcon = ({ size = 14, color = 'currentColor' }) => (
 );
 
 // Penanda "Anda di sini": foto (atau inisial) santri melayang di atas titik yang sedang ditempuh.
-const PositionMarker = ({ avatar, name, size, pin, ring }) => (
+const PositionMarker = ({ avatar, name, size, pin, ring, text = '#fff' }) => (
   <div aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
     <div style={{ width: size, height: size, borderRadius: 9999, boxSizing: 'border-box', border: `2.5px solid ${ring}`, background: pin, overflow: 'hidden',
       display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 14px -4px rgba(15,23,42,0.45)' }}>
       {avatar
         ? <img src={avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        : <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: size * 0.38, color: '#fff' }}>{initialsOf(name)}</span>}
+        : <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: size * 0.38, color: text }}>{initialsOf(name)}</span>}
     </div>
     <div style={{ width: 0, height: 0, marginTop: -1, borderLeft: '6px solid transparent', borderRight: '6px solid transparent', borderTop: `7px solid ${pin}` }} />
   </div>
 );
 
-const Check = ({ size = 10, color = '#fff', stroke = 3.4 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block' }}>
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
-  </svg>
+const LOGO = '/logo-lpq-al-muhajirun.webp';
+const INK = '#121419';
+
+// Logo ringkas: lingkaran logo dan nama lembaga, tanpa ornamen.
+const Mark = ({ dark }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+    <div style={{ width: 32, height: 32, borderRadius: 9999, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+      boxShadow: dark ? 'none' : '0 0 0 1px rgba(18,20,25,0.08)' }}>
+      <img src={LOGO} alt="" width={26} height={26} style={{ width: 26, height: 26, objectFit: 'contain' }} crossOrigin="anonymous" />
+    </div>
+    <div style={{ fontFamily: SANS, fontSize: 12.5, fontWeight: 700, letterSpacing: 0.2, color: dark ? '#fff' : INK, whiteSpace: 'nowrap' }}>LPQ Al-Muhajirun</div>
+  </div>
 );
 
-const dashed = (color, on = 7, off = 6) => `repeating-linear-gradient(90deg, ${color} 0 ${on}px, transparent ${on}px ${on + off}px)`;
+// Meter penilaian tiga titik: 3 = sangat kuat, 2 = kuat, 1 = perlu diperbaiki.
+const RatingMeter = ({ value, color, idle, size = 7 }) => {
+  const level = RATING_LEVEL[value] || 0;
+  return (
+    <span aria-hidden="true" style={{ display: 'inline-flex', gap: 3 }}>
+      {[1, 2, 3].map((n) => <span key={n} style={{ width: size, height: size, borderRadius: 9999, background: n <= level ? color : idle }} />)}
+    </span>
+  );
+};
 
-// Garis horizontal dengan enam titik. palette mengatur warna tiap keadaan agar satu komponen
-// dipakai ketiga desain. Penanda posisi santri berada di atas tahap pertama yang belum tuntas
-// (atau di Finishing bila seluruh tahap sudah tuntas).
-const JourneyTrack = ({ stages, width, node = 46, labelColor, labelSize = 10.5, palette, showRating = true, tones, avatar, name, marker = 34 }) => {
+// Garis spektrum enam warna, dipakai sebagai aksen tipis.
+const SpectrumRule = ({ width = 60, height = 4 }) => (
+  <div aria-hidden="true" style={{ display: 'flex', gap: 2, width }}>
+    {Object.values(STAGE_COLORS).map((c) => <span key={c.solid} style={{ flex: 1, height, borderRadius: 9999, background: c.solid }} />)}
+  </div>
+);
+
+// Garis perjalanan horizontal. Ruas antara dua tahap tuntas memakai gradasi warna kedua tahap;
+// ruas menuju tahap yang sedang ditempuh putus-putus dengan warna tahap itu.
+const JourneyTrack = ({ stages, width, node = 46, theme, avatar, name, marker = 30, meters = false, showRating = true }) => {
   const col = width / stages.length;
   const firstOpen = stages.findIndex((s) => s.status !== 'tuntas');
   const here = firstOpen === -1 ? stages.length - 1 : firstOpen;
   const top = marker + 12;
   const lineTop = top + node / 2 - 2;
+  const height = top + node + (meters ? 52 : 38);
   return (
-    <div style={{ position: 'relative', width, height: top + node + 40 }}>
+    <div style={{ position: 'relative', width, height }}>
       {stages.slice(0, -1).map((s, i) => {
         const next = stages[i + 1];
+        const a = colorOf(s.key).solid;
+        const b = colorOf(next.key).solid;
         const solid = s.status === 'tuntas' && next.status === 'tuntas';
         const going = s.status === 'tuntas' && next.status === 'proses';
         return (
           <div key={`seg-${s.key}`} aria-hidden="true" style={{
-            position: 'absolute', top: lineTop, left: col * i + col / 2 + node / 2 - 2, width: col - node + 4, height: 4, borderRadius: 9999,
-            background: solid ? palette.done : going ? dashed(palette.done, 6, 4) : dashed(palette.idleLine),
-            boxShadow: solid && palette.glow ? `0 0 10px ${palette.glow}` : 'none',
+            position: 'absolute', top: lineTop, left: col * i + col / 2 + node / 2 + 3, width: col - node - 6, height: 4, borderRadius: 9999,
+            background: solid ? `linear-gradient(90deg, ${a}, ${b})`
+              : going ? `repeating-linear-gradient(90deg, ${b} 0 5px, transparent 5px 9px)`
+                : `repeating-linear-gradient(90deg, ${theme.idleLine} 0 3px, transparent 3px 8px)`,
           }} />
         );
       })}
       {stages.map((s, i) => {
+        const c = colorOf(s.key);
         const done = s.status === 'tuntas';
         const going = s.status === 'proses';
-        const rating = done && showRating && s.rating ? tones[s.rating] : null;
         return (
           <div key={s.key} style={{ position: 'absolute', top, left: col * i, width: col, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             <div style={{ position: 'relative' }}>
               {i === here && (
                 <div style={{ position: 'absolute', bottom: node + 4, left: '50%', transform: 'translateX(-50%)' }}>
-                  <PositionMarker avatar={avatar} name={name} size={marker} pin={palette.pin} ring={palette.pinRing} />
+                  <PositionMarker avatar={avatar} name={name} size={marker} pin={theme.pin} ring={theme.pinRing} text={theme.pinText} />
                 </div>
               )}
               <div style={{
-                width: node, height: node, boxSizing: 'border-box', borderRadius: node * 0.34, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: done ? palette.done : going ? palette.currentBg : palette.idleBg,
-                border: done ? `2px solid ${palette.done}` : going ? `2.5px solid ${palette.current}` : `2px dashed ${palette.idle}`,
-                boxShadow: done && palette.glow ? `0 6px 16px -6px ${palette.glow}` : going ? `0 0 0 5px ${palette.currentHalo}` : 'none',
+                width: node, height: node, boxSizing: 'border-box', borderRadius: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: done ? c.solid : going ? theme.currentBg : theme.idleBg,
+                border: done ? 'none' : going ? `3px solid ${c.solid}` : `1.5px dashed ${theme.idleBorder}`,
+                boxShadow: done && theme.glow ? `0 0 22px ${c.solid}99` : going && theme.glow ? `0 0 16px ${c.solid}66` : 'none',
               }}>
-                <StageIcon stage={s.key} size={node * 0.56} color={done ? palette.doneIcon : going ? palette.current : palette.idle} />
+                <StageIcon stage={s.key} size={node * 0.5} stroke={2} color={done ? '#ffffff' : going ? c.solid : theme.idleIcon} />
               </div>
-              {rating && (
-                <div style={{ position: 'absolute', top: -6, right: -6, width: 18, height: 18, borderRadius: 9999, background: rating,
-                  border: `2.5px solid ${palette.badgeRing}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Check size={9} />
-                </div>
-              )}
             </div>
-            <div style={{ marginTop: 8, width: col - 4, textAlign: 'center', fontFamily: SANS, fontSize: labelSize, lineHeight: 1.15, fontWeight: 700,
-              color: done || going ? labelColor : palette.idleLabel }}>{s.label}</div>
+            <div style={{ marginTop: 9, width: col - 4, textAlign: 'center', fontFamily: SANS, fontSize: 10.5, lineHeight: 1.15, fontWeight: 700,
+              color: done || going ? theme.label : theme.idleLabel }}>{s.label}</div>
+            {meters && (
+              <div style={{ marginTop: 6, height: 7 }}>
+                {done && showRating && s.rating ? <RatingMeter value={s.rating} color={c.solid} idle={theme.meterIdle} size={6} /> : null}
+              </div>
+            )}
           </div>
         );
       })}
@@ -150,222 +182,207 @@ const JourneyTrack = ({ stages, width, node = 46, labelColor, labelSize = 10.5, 
   );
 };
 
-const longName = (name) => String(name || '').length > 18;
+const nameSize = (name, big, small) => (String(name || '').length > 18 ? small : big);
+// Tanda hubung tak terputus: "Al-Fatih" tidak boleh terbelah di akhir baris.
+const nameText = (name) => String(name || '').replace(/-/g, '\u2011');
+const quote = (pesan, data) => `“${fillPesan(pesan, { nama: data.panggilan })}”`;
+const clamp = (lines) => ({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines, overflow: 'hidden' });
 
-// ===== Desain 1: Rute — terang, mint, seperti peta =====
-export const JourneyCardRute = React.forwardRef(({ data, pesan, guru, avatar }, ref) => {
-  const tones = RATING_TONES.light;
-  const palette = {
-    done: '#059669', doneIcon: '#ffffff', glow: 'rgba(5,150,105,0.45)', current: '#047857', currentBg: '#ffffff', currentHalo: 'rgba(16,185,129,0.16)',
-    idle: '#a8b8b3', idleBg: '#f3f6f5', idleLine: '#c6d3cf', idleLabel: '#7b8f8a', badgeRing: '#ffffff', pin: '#0f2f36', pinRing: '#ffffff',
+// Baris status/penilaian satu tahap.
+const StageLine = ({ stage, showRating, ink, muted, idle }) => {
+  const c = colorOf(stage.key);
+  const rated = showRating && stage.status === 'tuntas' && stage.rating;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 26 }}>
+      <span style={{ width: 8, height: 8, borderRadius: 9999, flexShrink: 0, background: stage.status === 'belum' ? idle : c.solid }} />
+      <span style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 700, color: stage.status === 'belum' ? muted : ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stage.label}</span>
+      {rated && <RatingMeter value={stage.rating} color={c.solid} idle={idle} />}
+      <span style={{ fontSize: 10.5, fontWeight: 500, color: muted, whiteSpace: 'nowrap', minWidth: rated ? 72 : 0, textAlign: 'right' }}>
+        {rated ? ratingLabel(stage.rating) : statusLabel(stage.status)}
+      </span>
+    </div>
+  );
+};
+
+// ===== Desain 1: Spektrum — kertas putih, tipografi besar, enam warna =====
+export const JourneyCardSpektrum = React.forwardRef(({ data, pesan, guru, avatar }, ref) => {
+  const theme = {
+    currentBg: '#ffffff', idleBg: '#ffffff', idleBorder: '#C9CBD1', idleIcon: '#B3B6BD', idleLine: '#D5D7DC',
+    label: INK, idleLabel: '#9A9EA6', pin: INK, pinRing: '#ffffff', meterIdle: '#E3E4E8',
   };
   return (
-    <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', borderRadius: 28, background: '#eef7f2', color: '#0f2f36', fontFamily: SANS }}>
-      <StarPattern id="star-rute" color="#0f766e" opacity={0.07} />
-      <Blob style={{ width: 360, height: 360, top: -150, right: -120, background: 'rgba(52,211,153,0.35)' }} />
-      <Blob style={{ width: 280, height: 280, bottom: -120, left: -100, background: 'rgba(250,204,21,0.22)' }} />
-      <div style={{ position: 'relative', height: '100%', boxSizing: 'border-box', padding: '28px 30px 20px', display: 'flex', flexDirection: 'column' }}>
+    <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', borderRadius: 28, background: '#FAFAF7', color: INK, fontFamily: SANS }}>
+      <div style={{ position: 'relative', height: '100%', boxSizing: 'border-box', padding: '30px 34px 18px', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Brand />
-          <div style={{ padding: '6px 12px', borderRadius: 9999, background: '#ffffff', fontSize: 11, fontWeight: 700, color: '#0f766e', boxShadow: '0 2px 8px rgba(15,47,54,0.08)' }}>{data.tanggal}</div>
+          <Mark />
+          <div style={{ fontSize: 11, fontWeight: 500, color: '#7C8089' }}>{data.tanggal}</div>
         </div>
 
-        <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 16 }}>
-          <Avatar src={avatar} name={data.nama} size={84} ring="linear-gradient(135deg, #34d399, #0d9488 55%, #facc15)" />
+        <div style={{ marginTop: 30, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2.2, textTransform: 'uppercase', color: '#047857' }}>{data.judul}</div>
-            <div style={{ marginTop: 3, fontSize: longName(data.nama) ? 23 : 29, lineHeight: 1.1, fontWeight: 800, letterSpacing: -0.5 }}>{data.nama}</div>
-            {data.subjudul && <div style={{ marginTop: 4, fontSize: 13, color: '#4b6b68' }}>{data.subjudul}</div>}
+            <SpectrumRule width={54} />
+            <div style={{ marginTop: 12, fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', color: '#7C8089' }}>{data.judul}</div>
+            <div style={{ marginTop: 6, fontSize: nameSize(data.nama, 38, 29), lineHeight: 1.02, fontWeight: 800, letterSpacing: -1.4 }}>{nameText(data.nama)}</div>
+            {data.subjudul && <div style={{ marginTop: 8, fontSize: 13.5, color: '#6B7079' }}>{data.subjudul}</div>}
+          </div>
+          <div style={{ flexShrink: 0, textAlign: 'right' }}>
+            <div style={{ fontSize: 64, lineHeight: 0.85, fontWeight: 800, letterSpacing: -3 }}>{data.tuntas}<span style={{ fontSize: 26, letterSpacing: -0.5, color: '#B3B6BD' }}>/{data.total}</span></div>
+            <div style={{ marginTop: 8, fontSize: 11, fontWeight: 500, color: '#7C8089' }}>tahap tuntas · {data.persen}%</div>
           </div>
         </div>
 
-        <div style={{ marginTop: 18, background: '#ffffff', borderRadius: 22, padding: '14px 14px 6px', boxShadow: '0 14px 30px -18px rgba(15,47,54,0.35)' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '0 4px 12px' }}>
-            <div style={{ fontSize: 14, fontWeight: 800 }}>{data.tuntas} dari {data.total} tahap tuntas</div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#047857' }}>{data.persen}% ditempuh</div>
-          </div>
-          <JourneyTrack stages={data.stages} width={452} node={46} labelColor="#0f2f36" palette={palette} tones={tones} showRating={data.showRating} avatar={avatar} name={data.nama} />
+        <div style={{ marginTop: 22 }}>
+          <JourneyTrack stages={data.stages} width={472} node={46} theme={theme} avatar={avatar} name={data.nama} marker={30} />
         </div>
 
-        <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 7 }}>
-            {data.stages.map((s) => {
-              const rated = data.showRating && s.status === 'tuntas' && s.rating;
-              const tone = rated ? tones[s.rating] : s.status === 'tuntas' ? '#047857' : null;
-              return (
-                <div key={s.key} style={{ height: 32, boxSizing: 'border-box', padding: '0 10px', borderRadius: 11, background: 'rgba(255,255,255,0.78)', display: 'flex', alignItems: 'center', gap: 7 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: 9999, flexShrink: 0, background: s.status === 'tuntas' ? '#059669' : s.status === 'proses' ? '#6ee7b7' : '#c6d3cf' }} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.label}</span>
-                  <span style={{ fontSize: 10.5, fontWeight: 700, whiteSpace: 'nowrap', color: tone || '#7b8f8a' }}>
-                    {rated ? ratingLabel(s.rating) : statusLabel(s.status)}
-                  </span>
-                </div>
-              );
-            })}
+        <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid #ECECE8', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 22, rowGap: 2 }}>
+          {data.stages.map((s) => <StageLine key={s.key} stage={s} showRating={data.showRating} ink={INK} muted="#7C8089" idle="#E3E4E8" />)}
         </div>
 
         <div style={{ marginTop: 12, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontSize: 13, lineHeight: 1.5, color: '#28474a', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 3, overflow: 'hidden' }}>
-            “{fillPesan(pesan, { nama: data.panggilan })}”
-          </div>
-          <div style={{ marginTop: 6, fontSize: 11.5, fontWeight: 700, color: '#0f766e' }}>— {guru || 'Guru LPQ Al-Muhajirun'}, Guru Pengajar</div>
+          <div style={{ fontSize: 13, lineHeight: 1.55, color: '#3D424B', ...clamp(3) }}>{quote(pesan, data)}</div>
+          <div style={{ marginTop: 6, fontSize: 11.5, fontWeight: 700 }}>{guru || 'Guru LPQ Al-Muhajirun'} <span style={{ fontWeight: 500, color: '#7C8089' }}>· Guru Pengajar</span></div>
         </div>
-        <ContactFooter />
+        <ContactFooter textColor="#6B7079" iconColor={INK} />
       </div>
     </div>
   );
 });
-JourneyCardRute.displayName = 'JourneyCardRute';
+JourneyCardSpektrum.displayName = 'JourneyCardSpektrum';
 
-// ===== Desain 2: Malam — biru malam, emas, nuansa rihlah =====
-export const JourneyCardMalam = React.forwardRef(({ data, pesan, guru, avatar }, ref) => {
-  const tones = RATING_TONES.dark;
-  const palette = {
-    done: '#10b981', doneIcon: '#ffffff', glow: 'rgba(16,185,129,0.7)', current: '#fcd34d', currentBg: 'rgba(15,23,42,0.6)', currentHalo: 'rgba(252,211,77,0.18)',
-    idle: 'rgba(255,255,255,0.4)', idleBg: 'rgba(255,255,255,0.06)', idleLine: 'rgba(255,255,255,0.28)', idleLabel: 'rgba(255,255,255,0.55)', badgeRing: '#0b1a3a', pin: '#f59e0b', pinRing: '#fde68a',
+// ===== Desain 2: Bento — ubin-ubin berwarna seperti widget =====
+export const JourneyCardBento = React.forwardRef(({ data, pesan, guru, avatar }, ref) => {
+  const theme = {
+    currentBg: '#ffffff', idleBg: '#F4F4F1', idleBorder: '#C9CBD1', idleIcon: '#B3B6BD', idleLine: '#D5D7DC',
+    label: INK, idleLabel: '#9A9EA6', pin: INK, pinRing: '#ffffff', meterIdle: '#E3E4E8',
   };
-  const counts = ['sangat_kuat', 'kuat', 'perlu_diperbaiki'].map((k) => ({ k, n: data.stages.filter((s) => s.status === 'tuntas' && s.rating === k).length }));
+  const keys = data.stages.map((s) => s.key);
+  // Cincin enam warna: tiap tahap tuntas mengisi 60 derajat dengan warnanya.
+  const ring = `conic-gradient(${data.stages.map((s, i) => `${s.status === 'tuntas' ? colorOf(s.key).solid : 'rgba(255,255,255,0.12)'} ${i * 60 + 2}deg ${(i + 1) * 60 - 2}deg, transparent ${(i + 1) * 60 - 2}deg ${(i + 1) * 60 + 2}deg`).join(', ')})`;
   return (
-    <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', borderRadius: 28, background: '#0b1a3a', color: '#ffffff', fontFamily: SANS }}>
-      <BuildingBackdrop position="center 40%"
-        overlay="linear-gradient(180deg, rgba(8,20,48,0.86) 0%, rgba(8,32,58,0.82) 40%, rgba(6,40,46,0.94) 75%, rgba(4,26,30,0.98) 100%)" />
-      <Blob style={{ width: 300, height: 300, top: 60, left: 120, background: 'rgba(252,211,77,0.16)' }} />
-      <Blob style={{ width: 260, height: 260, bottom: -60, right: -90, background: 'rgba(16,185,129,0.32)' }} />
-      <StarPattern id="star-malam" color="#ffffff" opacity={0.05} />
-      <div style={{ position: 'relative', height: '100%', boxSizing: 'border-box', padding: '28px 30px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-        <div style={{ alignSelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Brand dark />
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.75)' }}>{data.tanggal}</div>
-        </div>
-
-        <div style={{ marginTop: 8, fontFamily: ARABIC, fontSize: 28, lineHeight: 1.25, color: '#fcd34d' }} lang="ar" dir="rtl">رِحْلَةُ الْحِفْظِ</div>
-        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2.6, textTransform: 'uppercase', color: 'rgba(255,255,255,0.8)' }}>{data.judul}</div>
-
-        <div style={{ marginTop: 10 }}>
-          <Avatar src={avatar} name={data.nama} size={76} ring="linear-gradient(135deg, #fde68a, #f59e0b 50%, #34d399)" glow="0 0 30px rgba(252,211,77,0.35)" />
-        </div>
-        <div style={{ marginTop: 10, fontSize: longName(data.nama) ? 22 : 28, lineHeight: 1.12, fontWeight: 800, letterSpacing: -0.4, maxWidth: 460 }}>{data.nama}</div>
-        {data.subjudul && <div style={{ marginTop: 3, fontSize: 12.5, color: 'rgba(255,255,255,0.7)' }}>{data.subjudul}</div>}
-
-        <div style={{ marginTop: 12, alignSelf: 'stretch', borderRadius: 22, padding: '12px 14px 2px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px 12px' }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-              <span style={{ fontSize: 26, fontWeight: 800, color: '#fcd34d', lineHeight: 1 }}>{data.tuntas}/{data.total}</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,0.75)' }}>tahap tuntas</span>
+    <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', borderRadius: 28, background: '#F1F1EC', color: INK, fontFamily: SANS }}>
+      <div style={{ height: '100%', boxSizing: 'border-box', padding: 16, display: 'flex', flexDirection: 'column', gap: 9 }}>
+        <div style={{ borderRadius: 24, background: INK, color: '#fff', padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Mark dark />
             </div>
-            <div style={{ width: 150, height: 6, borderRadius: 9999, background: 'rgba(255,255,255,0.14)', overflow: 'hidden' }}>
-              <div style={{ width: `${data.persen}%`, height: '100%', borderRadius: 9999, background: 'linear-gradient(90deg, #10b981, #fcd34d)' }} />
-            </div>
+            <div style={{ marginTop: 14, fontSize: 10.5, fontWeight: 700, letterSpacing: 1.8, textTransform: 'uppercase', color: 'rgba(255,255,255,0.6)' }}>{data.judul}</div>
+            <div style={{ marginTop: 4, fontSize: nameSize(data.nama, 30, 22), lineHeight: 1.05, fontWeight: 800, letterSpacing: -1 }}>{nameText(data.nama)}</div>
+            <div style={{ marginTop: 6, fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>{[data.subjudul, data.tanggal].filter(Boolean).join(' · ')}</div>
           </div>
-          <JourneyTrack stages={data.stages} width={450} node={44} labelColor="#ffffff" labelSize={10} palette={palette} tones={tones} showRating={data.showRating} avatar={avatar} name={data.nama} marker={30} />
-        </div>
-
-        {!data.showRating && (
-          <div style={{ marginTop: 12, display: 'inline-flex', alignItems: 'center', gap: 7, height: 28, padding: '0 13px', borderRadius: 9999,
-            background: 'rgba(252,211,77,0.12)', border: '1px solid rgba(252,211,77,0.4)', fontSize: 11.5, fontWeight: 700, color: '#fde68a' }}>
-            <PinIcon size={14} color="#fcd34d" />{data.currentLabel ? `Sedang menempuh ${data.currentLabel}` : 'Seluruh tahap telah tuntas'}
-          </div>
-        )}
-        {data.showRating && (
-          <div style={{ marginTop: 12, display: 'flex', gap: 8, justifyContent: 'center' }}>
-            {counts.map(({ k, n }) => (
-              <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 11px', borderRadius: 9999,
-                background: 'rgba(255,255,255,0.08)', border: `1px solid ${tones[k]}55`, fontSize: 11, fontWeight: 700, color: tones[k] }}>
-                <span style={{ width: 7, height: 7, borderRadius: 9999, background: tones[k] }} />{ratingLabel(k)} · {n}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div style={{ marginTop: 10, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: 450 }}>
-          <div style={{ fontSize: 13, lineHeight: 1.5, fontStyle: 'italic', color: 'rgba(255,255,255,0.88)', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 3, overflow: 'hidden' }}>
-            “{fillPesan(pesan, { nama: data.panggilan })}”
-          </div>
-          <div style={{ marginTop: 5, fontSize: 11.5, fontWeight: 700, color: '#fcd34d' }}>— {guru || 'Guru LPQ Al-Muhajirun'}</div>
-        </div>
-        <ContactFooter dark iconColor="#fcd34d" />
-      </div>
-    </div>
-  );
-});
-JourneyCardMalam.displayName = 'JourneyCardMalam';
-
-// ===== Desain 3: Paspor — hijau zamrud, stempel tiap tahap =====
-const STAMP_TILT = [-4, 3, -2, 4, -3, 2];
-
-export const JourneyCardPaspor = React.forwardRef(({ data, pesan, guru, avatar }, ref) => {
-  const tones = RATING_TONES.light;
-  const palette = {
-    done: '#047857', doneIcon: '#ffffff', glow: 'rgba(4,120,87,0.45)', current: '#047857', currentBg: '#ffffff', currentHalo: 'rgba(4,120,87,0.14)',
-    idle: '#b9ad92', idleBg: '#fbf7ee', idleLine: '#d6ccb4', idleLabel: '#9a8f76', badgeRing: '#fffaf0', pin: '#064e3b', pinRing: '#fde68a',
-  };
-  return (
-    <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', borderRadius: 28, background: '#064e3b', color: '#1f2a24', fontFamily: SANS }}>
-      <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(160deg, #065f46 0%, #064e3b 45%, #022c22 100%)' }} />
-      <StarPattern id="star-paspor" color="#a7f3d0" opacity={0.09} />
-      <Blob style={{ width: 280, height: 280, top: -110, right: -80, background: 'rgba(250,204,21,0.28)' }} />
-      <div style={{ position: 'relative', padding: '28px 30px 0', color: '#ffffff' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Brand dark />
-          <div style={{ padding: '6px 12px', borderRadius: 9999, border: '1px solid rgba(255,255,255,0.3)', fontSize: 11, fontWeight: 700, color: '#fde68a' }}>{data.tanggal}</div>
-        </div>
-        <div style={{ marginTop: 18, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 14 }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 30, lineHeight: 1.05, fontWeight: 800, letterSpacing: -0.8, maxWidth: 300 }}>{data.judul}</div>
-            <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Avatar src={avatar} name={data.nama} size={46} ringWidth={3} ring="linear-gradient(135deg, #fde68a, #fbbf24)" />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: longName(data.nama) ? 15 : 18, fontWeight: 800, lineHeight: 1.15 }}>{data.nama}</div>
-                {data.subjudul && <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.75)' }}>{data.subjudul}</div>}
-              </div>
-            </div>
-          </div>
-          <div style={{ width: 104, height: 104, flexShrink: 0, borderRadius: 9999, padding: 7, boxSizing: 'border-box',
-            background: `conic-gradient(#fcd34d ${data.persen * 3.6}deg, rgba(255,255,255,0.16) 0deg)` }}>
-            <div style={{ width: '100%', height: '100%', borderRadius: 9999, background: '#064e3b', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, color: '#fde68a' }}>{data.tuntas}<span style={{ fontSize: 15, color: 'rgba(255,255,255,0.7)' }}>/{data.total}</span></div>
-              <div style={{ marginTop: 3, fontSize: 9.5, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: 'rgba(255,255,255,0.75)' }}>tahap</div>
+          <div style={{ width: 104, height: 104, borderRadius: 9999, background: ring, padding: 9, boxSizing: 'border-box', flexShrink: 0 }}>
+            <div style={{ width: '100%', height: '100%', borderRadius: 9999, background: INK, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, letterSpacing: -1 }}>{data.tuntas}<span style={{ fontSize: 15, color: 'rgba(255,255,255,0.5)' }}>/{data.total}</span></div>
+              <div style={{ marginTop: 3, fontSize: 9.5, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', color: 'rgba(255,255,255,0.6)' }}>tuntas</div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div style={{ position: 'absolute', left: 18, right: 18, top: 228, bottom: 18, borderRadius: 26, background: '#fffaf0', boxShadow: '0 -10px 30px rgba(2,44,34,0.35)',
-        padding: '10px 18px 10px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
-        <JourneyTrack stages={data.stages} width={468} node={44} labelColor="#1f2a24" labelSize={10} palette={palette} tones={tones} showRating={false} avatar={avatar} name={data.nama} marker={30} />
+        <div style={{ borderRadius: 24, background: '#fff', padding: '8px 18px 0' }}>
+          <JourneyTrack stages={data.stages} width={472} node={42} theme={theme} avatar={avatar} name={data.nama} marker={28} />
+        </div>
 
-        <div style={{ marginTop: 2, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 9 }}>
           {data.stages.map((s, i) => {
+            const c = colorOf(s.key);
             const done = s.status === 'tuntas';
-            const tone = done && data.showRating && s.rating ? tones[s.rating] : done ? '#047857' : s.status === 'proses' ? '#0f766e' : '#a3987f';
-            const stamp = done ? (data.showRating ? (ratingLabel(s.rating) || 'Tuntas') : 'Tuntas') : statusLabel(s.status);
+            const going = s.status === 'proses';
+            const rated = done && data.showRating && s.rating;
             return (
-              <div key={s.key} style={{ height: 74, boxSizing: 'border-box', borderRadius: 14, border: `1.5px dashed ${done ? '#cfe3d8' : '#e4dcc8'}`, padding: '8px 9px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-                <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: 1.2, color: '#9a8f76' }}>TAHAP 0{i + 1}</div>
-                <div style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.15, color: '#1f2a24', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.label}</div>
-                <div style={{ marginTop: 'auto', alignSelf: 'flex-end', transform: `rotate(${STAMP_TILT[i]}deg)`, padding: '2px 7px', borderRadius: 7,
-                  border: `2px solid ${tone}`, color: tone, fontSize: 9.5, fontWeight: 800, letterSpacing: 0.6, textTransform: 'uppercase', whiteSpace: 'nowrap', opacity: done ? 1 : 0.8 }}>
-                  {stamp}
+              <div key={keys[i]} style={{ height: 86, boxSizing: 'border-box', borderRadius: 20, padding: '11px 12px', display: 'flex', flexDirection: 'column',
+                background: done ? c.tint : '#fff', border: going ? `2px solid ${c.solid}` : done ? 'none' : '1.5px dashed #D2D4D9' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <span style={{ width: 22, height: 22, borderRadius: 9999, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    background: done ? c.solid : going ? c.tint : '#F1F1EE' }}>
+                    <StageIcon stage={s.key} size={13} stroke={2.2} color={done ? '#fff' : going ? c.deep : '#A9ACB3'} />
+                  </span>
+                  <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: 1, color: done || going ? c.deep : '#9A9EA6' }}>0{i + 1}</span>
+                </div>
+                <div style={{ marginTop: 7, fontSize: 12.5, fontWeight: 700, lineHeight: 1.1, color: done || going ? INK : '#8D9199', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.label}</div>
+                <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {rated && <RatingMeter value={s.rating} color={c.solid} idle="rgba(18,20,25,0.12)" size={6} />}
+                  <span style={{ fontSize: 10, fontWeight: 700, color: done || going ? c.deep : '#9A9EA6', whiteSpace: 'nowrap' }}>{rated ? ratingLabel(s.rating) : statusLabel(s.status)}</span>
                 </div>
               </div>
             );
           })}
         </div>
 
-        <div style={{ marginTop: 10, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontSize: 12.5, lineHeight: 1.5, color: '#3b4a42', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 3, overflow: 'hidden' }}>
-            “{fillPesan(pesan, { nama: data.panggilan })}”
-          </div>
-          <div style={{ marginTop: 4, fontSize: 11, fontWeight: 700, color: '#047857' }}>— {guru || 'Guru LPQ Al-Muhajirun'}, Guru Pengajar</div>
+        <div style={{ flex: 1, minHeight: 0, borderRadius: 24, background: '#FFE9A8', padding: '14px 18px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <div style={{ fontSize: 12.5, lineHeight: 1.5, color: '#3A3322', ...clamp(3) }}>{quote(pesan, data)}</div>
+          <div style={{ marginTop: 5, fontSize: 11, fontWeight: 700, color: INK }}>{guru || 'Guru LPQ Al-Muhajirun'} <span style={{ fontWeight: 500, color: '#6E6348' }}>· Guru Pengajar</span></div>
         </div>
-        <ContactFooter />
+        <div style={{ marginTop: -10, padding: '0 6px' }}><ContactFooter textColor="#6B7079" iconColor={INK} /></div>
       </div>
     </div>
   );
 });
-JourneyCardPaspor.displayName = 'JourneyCardPaspor';
+JourneyCardBento.displayName = 'JourneyCardBento';
+
+// ===== Desain 3: Neon — latar hitam, titik-titik warna yang menyala =====
+export const JourneyCardNeon = React.forwardRef(({ data, pesan, guru, avatar }, ref) => {
+  const theme = {
+    currentBg: '#0B0D12', idleBg: '#12151C', idleBorder: 'rgba(255,255,255,0.28)', idleIcon: 'rgba(255,255,255,0.35)', idleLine: 'rgba(255,255,255,0.22)',
+    label: '#ffffff', idleLabel: 'rgba(255,255,255,0.45)', pin: '#ffffff', pinRing: '#0B0D12', pinText: INK, meterIdle: 'rgba(255,255,255,0.14)', glow: true,
+  };
+  const current = data.currentLabel;
+  const stats = [
+    { k: 'tahap', v: `${data.tuntas}/${data.total}`, l: 'tahap tuntas' },
+    { k: 'persen', v: `${data.persen}%`, l: 'perjalanan' },
+    { k: 'kini', v: current ? current.replace(/^Hafalan /, '') : 'Khatam', l: current ? 'sedang ditempuh' : 'semua tahap' },
+  ];
+  return (
+    <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', borderRadius: 28, background: '#0B0D12', color: '#fff', fontFamily: SANS }}>
+      <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 5, display: 'flex' }}>
+        {Object.values(STAGE_COLORS).map((c) => <span key={c.solid} style={{ flex: 1, background: c.solid }} />)}
+      </div>
+      <div style={{ position: 'relative', height: '100%', boxSizing: 'border-box', padding: '32px 34px 18px', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Mark dark />
+          <div style={{ fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,0.55)' }}>{data.tanggal}</div>
+        </div>
+
+        <div style={{ marginTop: 32, fontSize: 11, fontWeight: 700, letterSpacing: 2.2, textTransform: 'uppercase', color: 'rgba(255,255,255,0.55)' }}>{data.judul}</div>
+        <div style={{ marginTop: 8, fontSize: nameSize(data.nama, 40, 30), lineHeight: 1.02, fontWeight: 800, letterSpacing: -1.5 }}>{nameText(data.nama)}</div>
+        {data.subjudul && <div style={{ marginTop: 8, fontSize: 13.5, color: 'rgba(255,255,255,0.6)' }}>{data.subjudul}</div>}
+
+        <div style={{ marginTop: 26 }}>
+          <JourneyTrack stages={data.stages} width={472} node={48} theme={theme} avatar={avatar} name={data.nama} marker={30} meters showRating={data.showRating} />
+        </div>
+
+        <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', borderTop: '1px solid rgba(255,255,255,0.1)', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+          {stats.map((st, i) => (
+            <div key={st.k} style={{ padding: '12px 0 12px', paddingLeft: i === 0 ? 0 : 16, borderLeft: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.1)' }}>
+              <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.6, lineHeight: 1.05, whiteSpace: 'nowrap' }}>{st.v}</div>
+              <div style={{ marginTop: 3, fontSize: 10.5, color: 'rgba(255,255,255,0.55)' }}>{st.l}</div>
+            </div>
+          ))}
+        </div>
+
+        {data.showRating && (
+          <div style={{ marginTop: 12, display: 'flex', gap: 16, fontSize: 10.5, color: 'rgba(255,255,255,0.6)' }}>
+            {['sangat_kuat', 'kuat', 'perlu_diperbaiki'].map((k) => (
+              <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <RatingMeter value={k} color="#ffffff" idle="rgba(255,255,255,0.18)" size={5} />{ratingLabel(k)}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div style={{ marginTop: 12, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <div style={{ fontSize: 13, lineHeight: 1.55, color: 'rgba(255,255,255,0.82)', ...clamp(3) }}>{quote(pesan, data)}</div>
+          <div style={{ marginTop: 6, fontSize: 11.5, fontWeight: 700 }}>{guru || 'Guru LPQ Al-Muhajirun'} <span style={{ fontWeight: 500, color: 'rgba(255,255,255,0.55)' }}>· Guru Pengajar</span></div>
+        </div>
+        <ContactFooter dark textColor="rgba(255,255,255,0.6)" iconColor="#ffffff" />
+      </div>
+    </div>
+  );
+});
+JourneyCardNeon.displayName = 'JourneyCardNeon';
 
 export const JOURNEY_DESIGNS = [
-  { id: 'rute', label: 'Rute', swatch: 'linear-gradient(135deg, #eef7f2, #34d399 55%, #0d9488)', Card: JourneyCardRute },
-  { id: 'malam', label: 'Malam', swatch: 'linear-gradient(135deg, #0b1a3a, #0f766e 60%, #fcd34d)', Card: JourneyCardMalam },
-  { id: 'paspor', label: 'Paspor', swatch: 'linear-gradient(135deg, #064e3b, #047857 55%, #fffaf0)', Card: JourneyCardPaspor },
+  { id: 'spektrum', label: 'Spektrum', swatch: 'linear-gradient(90deg, #FF5D5D, #FF9F1C, #2EC27E, #1FB6D5, #4F6BFF, #A259FF)', Card: JourneyCardSpektrum },
+  { id: 'bento', label: 'Bento', swatch: 'conic-gradient(#121419 0 50%, #FFE9A8 50% 75%, #2EC27E 75%)', Card: JourneyCardBento },
+  { id: 'neon', label: 'Neon', swatch: 'radial-gradient(circle at 35% 35%, #4F6BFF, #121419 70%)', Card: JourneyCardNeon },
 ];
