@@ -1,7 +1,7 @@
 import React from 'react';
 import { fillPesan } from '@/lib/santriCards';
 import { ratingLabel, statusLabel } from '@/lib/hafalanJourney';
-import { CARD_H, CARD_W, ContactFooter, initialsOf, SANS } from '@/components/dashboard/assistant/SantriCards';
+import { ARABIC, CARD_H, CARD_W, ContactFooter, initialsOf, SANS } from '@/components/dashboard/assistant/SantriCards';
 
 // Poster Peta Perjalanan Hafalan, 540×675 (diekspor 2× menjadi 1080×1350, rasio 4:5).
 // Arah visual: minimalis, modern, penuh warna. Setiap tahap punya warna sendiri sehingga
@@ -197,6 +197,32 @@ const StageLine = ({ stage, showRating, ink, muted, idle }) => {
   );
 };
 
+// ===== Sentuhan Islami yang halus =====
+
+// Rub' el hizb: bintang delapan dari dua persegi bertumpuk, dipakai samar sebagai ornamen.
+const RubElHizb = ({ size, color, opacity = 0.06, stroke = 1.2, style }) => (
+  <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ position: 'absolute', opacity, ...style }}>
+    <g fill="none" stroke={color} strokeWidth={stroke}>
+      <rect x="21" y="21" width="58" height="58" />
+      <rect x="21" y="21" width="58" height="58" transform="rotate(45 50 50)" />
+      <circle cx="50" cy="50" r="15" />
+      <circle cx="50" cy="50" r="41" />
+    </g>
+  </svg>
+);
+
+// Doa menuntut ilmu (QS. Taha: 114) sebagai penutup kecil di dekat pesan guru.
+const AYAH = 'رَبِّ زِدْنِي عِلْمًا';
+const Ayah = ({ color, sub, align = 'flex-start', size = 19 }) => (
+  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, justifyContent: align }}>
+    <span lang="ar" dir="rtl" style={{ fontFamily: ARABIC, fontSize: size, lineHeight: 1.2, color }}>{AYAH}</span>
+    <span style={{ fontFamily: SANS, fontSize: 9.5, fontWeight: 500, letterSpacing: 0.4, color: sub }}>QS. Taha: 114</span>
+  </div>
+);
+
+// Lengkung mihrab untuk bingkai foto: atas setengah lingkaran, bawah sudut lembut.
+const archRadius = (width, bottom) => `${width / 2}px ${width / 2}px ${bottom}px ${bottom}px`;
+
 // Foto santri berukuran besar: titik fokus poster agar wali bangga melihat anaknya. Tanpa foto,
 // inisial nama tampil di atas warna tahap yang sedang ditempuh.
 const BigPhoto = ({ src, name, width, height = width, radius, fallback }) => (
@@ -226,6 +252,7 @@ export const JourneyCardSpektrum = React.forwardRef(({ data, pesan, guru, avatar
   const here = hereStage(data.stages);
   return (
     <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', background: '#FAFAF7', color: INK, fontFamily: SANS }}>
+      <RubElHizb size={300} color={INK} opacity={0.045} stroke={0.8} style={{ right: -95, bottom: -70 }} />
       <div style={{ position: 'relative', height: '100%', boxSizing: 'border-box', padding: '28px 32px 16px', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Mark />
@@ -258,7 +285,8 @@ export const JourneyCardSpektrum = React.forwardRef(({ data, pesan, guru, avatar
         </div>
 
         <div style={{ marginTop: 8, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontSize: 12.5, lineHeight: 1.5, color: '#3D424B', ...clamp(3) }}>{quote(pesan, data)}</div>
+          <Ayah color={INK} sub="#9A9EA6" />
+          <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.5, color: '#3D424B', flexShrink: 0, ...clamp(2) }}>{quote(pesan, data)}</div>
           <div style={{ marginTop: 5, fontSize: 11.5, fontWeight: 700 }}>{guru || 'Guru LPQ Al-Muhajirun'} <span style={{ fontWeight: 500, color: '#7C8089' }}>· Guru Pengajar</span></div>
         </div>
         <ContactFooter textColor="#6B7079" iconColor={INK} />
@@ -281,7 +309,7 @@ export const JourneyCardBento = React.forwardRef(({ data, pesan, guru, avatar },
       <div style={{ height: '100%', boxSizing: 'border-box', padding: 16, display: 'flex', flexDirection: 'column', gap: 9 }}>
         <div style={{ display: 'flex', gap: 9, height: 214 }}>
           <div style={{ position: 'relative', flexShrink: 0 }}>
-            <BigPhoto src={avatar} name={data.nama} width={214} radius={24} fallback={hereColor.solid} />
+            <BigPhoto src={avatar} name={data.nama} width={214} radius={archRadius(214, 24)} fallback={hereColor.solid} />
             <div style={{ position: 'absolute', left: 10, bottom: 10, display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px 0 4px',
               borderRadius: 9999, background: 'rgba(255,255,255,0.94)', fontSize: 10.5, fontWeight: 700, color: INK }}>
               <span style={{ width: 18, height: 18, borderRadius: 9999, background: hereColor.solid, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -290,7 +318,8 @@ export const JourneyCardBento = React.forwardRef(({ data, pesan, guru, avatar },
               {data.currentLabel ? data.currentLabel : 'Semua tahap tuntas'}
             </div>
           </div>
-          <div style={{ flex: 1, minWidth: 0, borderRadius: 24, background: INK, color: '#fff', padding: '16px 18px', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ position: 'relative', overflow: 'hidden', flex: 1, minWidth: 0, borderRadius: 24, background: INK, color: '#fff', padding: '16px 18px', display: 'flex', flexDirection: 'column' }}>
+            <RubElHizb size={170} color="#ffffff" opacity={0.08} stroke={1} style={{ right: -48, top: -48 }} />
             <Mark dark />
             <div style={{ marginTop: 'auto', fontSize: 10, fontWeight: 700, letterSpacing: 1.6, textTransform: 'uppercase', color: 'rgba(255,255,255,0.6)' }}>{data.judul}</div>
             <div style={{ marginTop: 4, fontSize: nameSize(data.nama, 26, 20), lineHeight: 1.06, fontWeight: 800, letterSpacing: -0.8 }}>{nameText(data.nama)}</div>
@@ -336,8 +365,9 @@ export const JourneyCardBento = React.forwardRef(({ data, pesan, guru, avatar },
           })}
         </div>
 
-        <div style={{ flex: 1, minHeight: 0, borderRadius: 24, background: '#FFE9A8', padding: '12px 18px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontSize: 12.5, lineHeight: 1.5, color: '#3A3322', ...clamp(3) }}>{quote(pesan, data)}</div>
+        <div style={{ flex: 1, minHeight: 0, borderRadius: 24, background: '#FFE9A8', padding: '8px 18px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <Ayah color="#5C4700" sub="#8A7A4F" size={17} />
+          <div style={{ marginTop: 1, flexShrink: 0, fontSize: 12.5, lineHeight: 1.5, color: '#3A3322', ...clamp(2) }}>{quote(pesan, data)}</div>
           <div style={{ marginTop: 5, fontSize: 11, fontWeight: 700, color: INK }}>{guru || 'Guru LPQ Al-Muhajirun'} <span style={{ fontWeight: 500, color: '#6E6348' }}>· Guru Pengajar</span></div>
         </div>
         <div style={{ marginTop: -10, padding: '0 6px' }}><ContactFooter textColor="#6B7079" iconColor={INK} /></div>
@@ -373,13 +403,14 @@ export const JourneyCardNeon = React.forwardRef(({ data, pesan, guru, avatar }, 
 
         <div style={{ marginTop: 22, display: 'flex', alignItems: 'center', gap: 22 }}>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', color: 'rgba(255,255,255,0.55)' }}>{data.judul}</div>
+            <div lang="ar" dir="rtl" style={{ fontFamily: ARABIC, fontSize: 22, lineHeight: 1.3, color: 'rgba(255,255,255,0.78)', textAlign: 'left' }}>رِحْلَةُ الْحِفْظِ</div>
+            <div style={{ marginTop: 4, fontSize: 10.5, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', color: 'rgba(255,255,255,0.55)' }}>{data.judul}</div>
             <div style={{ marginTop: 8, fontSize: nameSize(data.nama, 34, 26), lineHeight: 1.04, fontWeight: 800, letterSpacing: -1.2 }}>{nameText(data.nama)}</div>
             {data.subjudul && <div style={{ marginTop: 8, fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>{data.subjudul}</div>}
           </div>
-          <div style={{ width: 196, height: 196, borderRadius: 40, padding: 4, boxSizing: 'border-box', flexShrink: 0, background: spectrum,
+          <div style={{ width: 184, height: 214, borderRadius: archRadius(184, 30), padding: 4, boxSizing: 'border-box', flexShrink: 0, background: spectrum,
             boxShadow: '0 0 40px rgba(79,107,255,0.35), 0 0 70px rgba(162,89,255,0.2)' }}>
-            <BigPhoto src={avatar} name={data.nama} width={188} radius={36} fallback={colorOf(here.key).solid} />
+            <BigPhoto src={avatar} name={data.nama} width={176} height={206} radius={archRadius(176, 26)} fallback={colorOf(here.key).solid} />
           </div>
         </div>
 
@@ -407,7 +438,7 @@ export const JourneyCardNeon = React.forwardRef(({ data, pesan, guru, avatar }, 
         )}
 
         <div style={{ marginTop: 8, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontSize: 12.5, lineHeight: 1.5, color: 'rgba(255,255,255,0.82)', ...clamp(3) }}>{quote(pesan, data)}</div>
+          <div style={{ fontSize: 12.5, lineHeight: 1.5, color: 'rgba(255,255,255,0.82)', flexShrink: 0, ...clamp(2) }}>{quote(pesan, data)}</div>
           <div style={{ marginTop: 5, fontSize: 11.5, fontWeight: 700 }}>{guru || 'Guru LPQ Al-Muhajirun'} <span style={{ fontWeight: 500, color: 'rgba(255,255,255,0.55)' }}>· Guru Pengajar</span></div>
         </div>
         <ContactFooter dark textColor="rgba(255,255,255,0.6)" iconColor="#ffffff" />

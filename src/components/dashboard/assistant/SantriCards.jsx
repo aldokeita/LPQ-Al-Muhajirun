@@ -8,7 +8,7 @@ export const CARD_W = 540;
 export const CARD_H = 675;
 
 const LOGO = '/logo-lpq-al-muhajirun.webp';
-const ARABIC = "'Amiri', 'Noto Naskh Arabic', 'Scheherazade New', serif";
+export const ARABIC = "'Amiri', 'Noto Naskh Arabic', 'Scheherazade New', serif";
 export const SANS = "'Outfit', 'Poppins', system-ui, sans-serif";
 
 // Pola bintang delapan khas geometri Islam, sangat tipis sebagai tekstur.
