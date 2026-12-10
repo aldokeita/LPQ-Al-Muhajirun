@@ -489,6 +489,17 @@ export const SCHEMA_COLUMNS = {
     "bulan",
     "tahun",
     "status"
+  ],
+  "hafalan_journey_stages": [
+    "id",
+    "santri_id",
+    "stage",
+    "status",
+    "rating",
+    "created_at",
+    "updated_at",
+    "created_by",
+    "updated_by"
   ]
 };
 

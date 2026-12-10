@@ -59,6 +59,13 @@ export const TABLE_POLICIES = {
     select: ['admin', 'owner', 'guruSantri', 'pentashihSantri'],
     insert: ['admin', 'guruSantri'], update: ['admin', 'guruSantri'], delete: ['admin'],
   },
+  // Status dan penilaian per tahap Peta Perjalanan Hafalan (migrasi 0004). Hak sama dengan
+  // hafalan_progress: guru menilai santri di kelasnya, santri dan wali hanya membaca.
+  hafalan_journey_stages: {
+    scopeColumn: 'santri_id',
+    select: ['admin', 'owner', 'guruSantri', 'pentashihSantri'],
+    insert: ['admin', 'guruSantri'], update: ['admin', 'guruSantri'], delete: ['admin'],
+  },
   // Terlihat oleh santri pengirimnya lewat santri_id sekaligus guru tujuannya lewat
   // target_guru_id — dua kolom berbeda pada baris yang sama.
   murojaah_submissions: {

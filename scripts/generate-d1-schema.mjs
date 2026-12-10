@@ -462,6 +462,12 @@ for (const name of ordered) {
   if (encoded.length > 0) jsonColumns[name] = encoded;
 }
 Object.assign(manifest, VIEW_COLUMNS);
+// Tabel dari migrasi tulisan tangan (0004 dan seterusnya) yang dibaca lewat /api/data. Tidak ada di
+// dump Postgres, jadi kolomnya didaftarkan di sini agar ikut setiap kali manifest dibuat ulang.
+const EXTRA_TABLE_COLUMNS = {
+  hafalan_journey_stages: ['id', 'santri_id', 'stage', 'status', 'rating', 'created_at', 'updated_at', 'created_by', 'updated_by'],
+};
+Object.assign(manifest, EXTRA_TABLE_COLUMNS);
 
 const manifestPath = outputPath.replace(/\.sql$/, '').replace(/[^/\\]+$/, '') + '../worker/data/schema-manifest.js';
 const manifestBody = `// Dihasilkan oleh scripts/generate-d1-schema.mjs. Jangan diedit langsung.
