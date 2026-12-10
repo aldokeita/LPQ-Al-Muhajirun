@@ -21,7 +21,8 @@ export const useArabicFont = () => {
 };
 
 // Pratinjau kartu ukuran tetap yang diperkecil mengikuti lebar layar.
-export const ScaledPreview = ({ children }) => {
+// square: kartu bersudut siku (poster perjalanan hafalan), tanpa pembulatan di pratinjau.
+export const ScaledPreview = ({ children, square = false }) => {
   const boxRef = useRef(null);
   const [scale, setScale] = useState(1);
   useLayoutEffect(() => {
@@ -35,7 +36,7 @@ export const ScaledPreview = ({ children }) => {
   }, []);
   return (
     <div ref={boxRef} className="w-full max-w-[540px]">
-      <div style={{ width: CARD_W * scale, height: CARD_H * scale }} className="overflow-hidden rounded-[28px] shadow-xl shadow-slate-900/15">
+      <div style={{ width: CARD_W * scale, height: CARD_H * scale }} className={`overflow-hidden shadow-xl shadow-slate-900/15 ${square ? '' : 'rounded-[28px]'}`}>
         <div style={{ width: CARD_W, height: CARD_H, transform: `scale(${scale})`, transformOrigin: 'top left' }}>{children}</div>
       </div>
     </div>

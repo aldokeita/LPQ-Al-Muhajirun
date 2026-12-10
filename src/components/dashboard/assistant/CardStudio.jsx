@@ -355,7 +355,7 @@ const CardStudio = ({ roster, guruName, aiEnabled = true, focusSantriId, kelasNa
           </p>
         )}
         {santriId && !isLoading && profile && cardReady && (
-          <ScaledPreview>
+          <ScaledPreview square={jenis === 'perjalanan'}>
             {DesignCard
               ? <DesignCard ref={cardRef} data={cardData} pesan={pesan} guru={guruName} avatar={avatar} />
               : <ProfilCard ref={cardRef} data={profilData} pesan={pesan} guru={guruName} avatar={avatar} />}

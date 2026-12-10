@@ -114,13 +114,6 @@ const RatingMeter = ({ value, color, idle, size = 7 }) => {
   );
 };
 
-// Garis spektrum enam warna, dipakai sebagai aksen tipis.
-const SpectrumRule = ({ width = 60, height = 4 }) => (
-  <div aria-hidden="true" style={{ display: 'flex', gap: 2, width }}>
-    {Object.values(STAGE_COLORS).map((c) => <span key={c.solid} style={{ flex: 1, height, borderRadius: 9999, background: c.solid }} />)}
-  </div>
-);
-
 // Garis perjalanan horizontal. Ruas antara dua tahap tuntas memakai gradasi warna kedua tahap;
 // ruas menuju tahap yang sedang ditempuh putus-putus dengan warna tahap itu.
 const JourneyTrack = ({ stages, width, node = 46, theme, avatar, name, marker = 30, meters = false, showRating = true }) => {
@@ -204,44 +197,69 @@ const StageLine = ({ stage, showRating, ink, muted, idle }) => {
   );
 };
 
-// ===== Desain 1: Spektrum — kertas putih, tipografi besar, enam warna =====
+// Foto santri berukuran besar: titik fokus poster agar wali bangga melihat anaknya. Tanpa foto,
+// inisial nama tampil di atas warna tahap yang sedang ditempuh.
+const BigPhoto = ({ src, name, width, height = width, radius, fallback }) => (
+  <div style={{ width, height, borderRadius: radius, overflow: 'hidden', flexShrink: 0, background: fallback,
+    display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    {src
+      ? <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+      : <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: Math.min(width, height) * 0.34, letterSpacing: -1, color: '#fff' }}>{initialsOf(name)}</span>}
+  </div>
+);
+
+const hereStage = (stages) => stages.find((s) => s.status !== 'tuntas') || stages[stages.length - 1];
+
+// Cincin enam warna: tiap tahap tuntas mengisi 60 derajat dengan warnanya, sisanya warna kosong.
+const spectrumRing = (stages, empty, gap = 3) => `conic-gradient(${stages.map((s, i) => {
+  const from = i * 60 + gap / 2;
+  const to = (i + 1) * 60 - gap / 2;
+  return `${s.status === 'tuntas' ? colorOf(s.key).solid : empty} ${from}deg ${to}deg, transparent ${to}deg ${to + gap}deg`;
+}).join(', ')})`;
+
+// ===== Desain 1: Spektrum — kertas putih, foto bulat besar dalam cincin progres enam warna =====
 export const JourneyCardSpektrum = React.forwardRef(({ data, pesan, guru, avatar }, ref) => {
   const theme = {
     currentBg: '#ffffff', idleBg: '#ffffff', idleBorder: '#C9CBD1', idleIcon: '#B3B6BD', idleLine: '#D5D7DC',
     label: INK, idleLabel: '#9A9EA6', pin: INK, pinRing: '#ffffff', meterIdle: '#E3E4E8',
   };
+  const here = hereStage(data.stages);
   return (
-    <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', borderRadius: 28, background: '#FAFAF7', color: INK, fontFamily: SANS }}>
-      <div style={{ position: 'relative', height: '100%', boxSizing: 'border-box', padding: '30px 34px 18px', display: 'flex', flexDirection: 'column' }}>
+    <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', background: '#FAFAF7', color: INK, fontFamily: SANS }}>
+      <div style={{ position: 'relative', height: '100%', boxSizing: 'border-box', padding: '28px 32px 16px', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Mark />
           <div style={{ fontSize: 11, fontWeight: 500, color: '#7C8089' }}>{data.tanggal}</div>
         </div>
 
-        <div style={{ marginTop: 30, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 }}>
-          <div style={{ minWidth: 0 }}>
-            <SpectrumRule width={54} />
-            <div style={{ marginTop: 12, fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', color: '#7C8089' }}>{data.judul}</div>
-            <div style={{ marginTop: 6, fontSize: nameSize(data.nama, 38, 29), lineHeight: 1.02, fontWeight: 800, letterSpacing: -1.4 }}>{nameText(data.nama)}</div>
-            {data.subjudul && <div style={{ marginTop: 8, fontSize: 13.5, color: '#6B7079' }}>{data.subjudul}</div>}
+        <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 22 }}>
+          <div style={{ width: 188, height: 188, borderRadius: 9999, padding: 9, boxSizing: 'border-box', flexShrink: 0, background: spectrumRing(data.stages, '#E6E7EA') }}>
+            <div style={{ width: '100%', height: '100%', borderRadius: 9999, padding: 5, boxSizing: 'border-box', background: '#FAFAF7' }}>
+              <BigPhoto src={avatar} name={data.nama} width={160} radius={9999} fallback={colorOf(here.key).solid} />
+            </div>
           </div>
-          <div style={{ flexShrink: 0, textAlign: 'right' }}>
-            <div style={{ fontSize: 64, lineHeight: 0.85, fontWeight: 800, letterSpacing: -3 }}>{data.tuntas}<span style={{ fontSize: 26, letterSpacing: -0.5, color: '#B3B6BD' }}>/{data.total}</span></div>
-            <div style={{ marginTop: 8, fontSize: 11, fontWeight: 500, color: '#7C8089' }}>tahap tuntas · {data.persen}%</div>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 1.8, textTransform: 'uppercase', color: '#7C8089' }}>{data.judul}</div>
+            <div style={{ marginTop: 6, fontSize: nameSize(data.nama, 31, 24), lineHeight: 1.04, fontWeight: 800, letterSpacing: -1.1 }}>{nameText(data.nama)}</div>
+            {data.subjudul && <div style={{ marginTop: 6, fontSize: 13, color: '#6B7079' }}>{data.subjudul}</div>}
+            <div style={{ marginTop: 14, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+              <span style={{ fontSize: 46, lineHeight: 0.9, fontWeight: 800, letterSpacing: -2 }}>{data.tuntas}<span style={{ fontSize: 20, letterSpacing: -0.5, color: '#B3B6BD' }}>/{data.total}</span></span>
+              <span style={{ fontSize: 11, fontWeight: 500, color: '#7C8089', lineHeight: 1.3 }}>tahap tuntas<br />{data.persen}% ditempuh</span>
+            </div>
           </div>
         </div>
 
-        <div style={{ marginTop: 22 }}>
-          <JourneyTrack stages={data.stages} width={472} node={46} theme={theme} avatar={avatar} name={data.nama} marker={30} />
+        <div style={{ marginTop: 14 }}>
+          <JourneyTrack stages={data.stages} width={476} node={44} theme={theme} avatar={avatar} name={data.nama} marker={28} />
         </div>
 
-        <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid #ECECE8', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 22, rowGap: 2 }}>
+        <div style={{ paddingTop: 8, borderTop: '1px solid #ECECE8', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 22 }}>
           {data.stages.map((s) => <StageLine key={s.key} stage={s} showRating={data.showRating} ink={INK} muted="#7C8089" idle="#E3E4E8" />)}
         </div>
 
-        <div style={{ marginTop: 12, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontSize: 13, lineHeight: 1.55, color: '#3D424B', ...clamp(3) }}>{quote(pesan, data)}</div>
-          <div style={{ marginTop: 6, fontSize: 11.5, fontWeight: 700 }}>{guru || 'Guru LPQ Al-Muhajirun'} <span style={{ fontWeight: 500, color: '#7C8089' }}>· Guru Pengajar</span></div>
+        <div style={{ marginTop: 8, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <div style={{ fontSize: 12.5, lineHeight: 1.5, color: '#3D424B', ...clamp(3) }}>{quote(pesan, data)}</div>
+          <div style={{ marginTop: 5, fontSize: 11.5, fontWeight: 700 }}>{guru || 'Guru LPQ Al-Muhajirun'} <span style={{ fontWeight: 500, color: '#7C8089' }}>· Guru Pengajar</span></div>
         </div>
         <ContactFooter textColor="#6B7079" iconColor={INK} />
       </div>
@@ -250,57 +268,66 @@ export const JourneyCardSpektrum = React.forwardRef(({ data, pesan, guru, avatar
 });
 JourneyCardSpektrum.displayName = 'JourneyCardSpektrum';
 
-// ===== Desain 2: Bento — ubin-ubin berwarna seperti widget =====
+// ===== Desain 2: Bento — ubin-ubin berwarna, foto santri sebagai ubin terbesar =====
 export const JourneyCardBento = React.forwardRef(({ data, pesan, guru, avatar }, ref) => {
   const theme = {
     currentBg: '#ffffff', idleBg: '#F4F4F1', idleBorder: '#C9CBD1', idleIcon: '#B3B6BD', idleLine: '#D5D7DC',
     label: INK, idleLabel: '#9A9EA6', pin: INK, pinRing: '#ffffff', meterIdle: '#E3E4E8',
   };
-  const keys = data.stages.map((s) => s.key);
-  // Cincin enam warna: tiap tahap tuntas mengisi 60 derajat dengan warnanya.
-  const ring = `conic-gradient(${data.stages.map((s, i) => `${s.status === 'tuntas' ? colorOf(s.key).solid : 'rgba(255,255,255,0.12)'} ${i * 60 + 2}deg ${(i + 1) * 60 - 2}deg, transparent ${(i + 1) * 60 - 2}deg ${(i + 1) * 60 + 2}deg`).join(', ')})`;
+  const here = hereStage(data.stages);
+  const hereColor = colorOf(here.key);
   return (
-    <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', borderRadius: 28, background: '#F1F1EC', color: INK, fontFamily: SANS }}>
+    <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', background: '#F1F1EC', color: INK, fontFamily: SANS }}>
       <div style={{ height: '100%', boxSizing: 'border-box', padding: 16, display: 'flex', flexDirection: 'column', gap: 9 }}>
-        <div style={{ borderRadius: 24, background: INK, color: '#fff', padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Mark dark />
+        <div style={{ display: 'flex', gap: 9, height: 214 }}>
+          <div style={{ position: 'relative', flexShrink: 0 }}>
+            <BigPhoto src={avatar} name={data.nama} width={214} radius={24} fallback={hereColor.solid} />
+            <div style={{ position: 'absolute', left: 10, bottom: 10, display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px 0 4px',
+              borderRadius: 9999, background: 'rgba(255,255,255,0.94)', fontSize: 10.5, fontWeight: 700, color: INK }}>
+              <span style={{ width: 18, height: 18, borderRadius: 9999, background: hereColor.solid, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <StageIcon stage={here.key} size={11} stroke={2.4} color="#fff" />
+              </span>
+              {data.currentLabel ? data.currentLabel : 'Semua tahap tuntas'}
             </div>
-            <div style={{ marginTop: 14, fontSize: 10.5, fontWeight: 700, letterSpacing: 1.8, textTransform: 'uppercase', color: 'rgba(255,255,255,0.6)' }}>{data.judul}</div>
-            <div style={{ marginTop: 4, fontSize: nameSize(data.nama, 30, 22), lineHeight: 1.05, fontWeight: 800, letterSpacing: -1 }}>{nameText(data.nama)}</div>
-            <div style={{ marginTop: 6, fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>{[data.subjudul, data.tanggal].filter(Boolean).join(' · ')}</div>
           </div>
-          <div style={{ width: 104, height: 104, borderRadius: 9999, background: ring, padding: 9, boxSizing: 'border-box', flexShrink: 0 }}>
-            <div style={{ width: '100%', height: '100%', borderRadius: 9999, background: INK, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, letterSpacing: -1 }}>{data.tuntas}<span style={{ fontSize: 15, color: 'rgba(255,255,255,0.5)' }}>/{data.total}</span></div>
-              <div style={{ marginTop: 3, fontSize: 9.5, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', color: 'rgba(255,255,255,0.6)' }}>tuntas</div>
+          <div style={{ flex: 1, minWidth: 0, borderRadius: 24, background: INK, color: '#fff', padding: '16px 18px', display: 'flex', flexDirection: 'column' }}>
+            <Mark dark />
+            <div style={{ marginTop: 'auto', fontSize: 10, fontWeight: 700, letterSpacing: 1.6, textTransform: 'uppercase', color: 'rgba(255,255,255,0.6)' }}>{data.judul}</div>
+            <div style={{ marginTop: 4, fontSize: nameSize(data.nama, 26, 20), lineHeight: 1.06, fontWeight: 800, letterSpacing: -0.8 }}>{nameText(data.nama)}</div>
+            <div style={{ marginTop: 5, fontSize: 11.5, color: 'rgba(255,255,255,0.65)' }}>{[data.subjudul, data.tanggal].filter(Boolean).join(' · ')}</div>
+            <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ width: 46, height: 46, borderRadius: 9999, background: spectrumRing(data.stages, 'rgba(255,255,255,0.14)', 4), padding: 5, boxSizing: 'border-box' }}>
+                <div style={{ width: '100%', height: '100%', borderRadius: 9999, background: INK }} />
+              </div>
+              <div>
+                <div style={{ fontSize: 20, fontWeight: 800, lineHeight: 1, letterSpacing: -0.5 }}>{data.tuntas}<span style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)' }}>/{data.total}</span></div>
+                <div style={{ marginTop: 2, fontSize: 10, color: 'rgba(255,255,255,0.6)' }}>tahap tuntas · {data.persen}%</div>
+              </div>
             </div>
           </div>
         </div>
 
-        <div style={{ borderRadius: 24, background: '#fff', padding: '8px 18px 0' }}>
-          <JourneyTrack stages={data.stages} width={472} node={42} theme={theme} avatar={avatar} name={data.nama} marker={28} />
+        <div style={{ borderRadius: 24, background: '#fff', padding: '6px 18px 0' }}>
+          <JourneyTrack stages={data.stages} width={472} node={40} theme={theme} avatar={avatar} name={data.nama} marker={26} />
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 9 }}>
-          {data.stages.map((s, i) => {
+          {data.stages.map((s) => {
             const c = colorOf(s.key);
             const done = s.status === 'tuntas';
             const going = s.status === 'proses';
             const rated = done && data.showRating && s.rating;
             return (
-              <div key={keys[i]} style={{ height: 86, boxSizing: 'border-box', borderRadius: 20, padding: '11px 12px', display: 'flex', flexDirection: 'column',
+              <div key={s.key} style={{ height: 62, boxSizing: 'border-box', borderRadius: 18, padding: '9px 11px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
                 background: done ? c.tint : '#fff', border: going ? `2px solid ${c.solid}` : done ? 'none' : '1.5px dashed #D2D4D9' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                  <span style={{ width: 22, height: 22, borderRadius: 9999, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                  <span style={{ width: 20, height: 20, borderRadius: 9999, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
                     background: done ? c.solid : going ? c.tint : '#F1F1EE' }}>
-                    <StageIcon stage={s.key} size={13} stroke={2.2} color={done ? '#fff' : going ? c.deep : '#A9ACB3'} />
+                    <StageIcon stage={s.key} size={12} stroke={2.3} color={done ? '#fff' : going ? c.deep : '#A9ACB3'} />
                   </span>
-                  <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: 1, color: done || going ? c.deep : '#9A9EA6' }}>0{i + 1}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: done || going ? INK : '#8D9199', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.label}</span>
                 </div>
-                <div style={{ marginTop: 7, fontSize: 12.5, fontWeight: 700, lineHeight: 1.1, color: done || going ? INK : '#8D9199', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.label}</div>
-                <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   {rated && <RatingMeter value={s.rating} color={c.solid} idle="rgba(18,20,25,0.12)" size={6} />}
                   <span style={{ fontSize: 10, fontWeight: 700, color: done || going ? c.deep : '#9A9EA6', whiteSpace: 'nowrap' }}>{rated ? ratingLabel(s.rating) : statusLabel(s.status)}</span>
                 </div>
@@ -309,7 +336,7 @@ export const JourneyCardBento = React.forwardRef(({ data, pesan, guru, avatar },
           })}
         </div>
 
-        <div style={{ flex: 1, minHeight: 0, borderRadius: 24, background: '#FFE9A8', padding: '14px 18px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        <div style={{ flex: 1, minHeight: 0, borderRadius: 24, background: '#FFE9A8', padding: '12px 18px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           <div style={{ fontSize: 12.5, lineHeight: 1.5, color: '#3A3322', ...clamp(3) }}>{quote(pesan, data)}</div>
           <div style={{ marginTop: 5, fontSize: 11, fontWeight: 700, color: INK }}>{guru || 'Guru LPQ Al-Muhajirun'} <span style={{ fontWeight: 500, color: '#6E6348' }}>· Guru Pengajar</span></div>
         </div>
@@ -320,48 +347,57 @@ export const JourneyCardBento = React.forwardRef(({ data, pesan, guru, avatar },
 });
 JourneyCardBento.displayName = 'JourneyCardBento';
 
-// ===== Desain 3: Neon — latar hitam, titik-titik warna yang menyala =====
+// ===== Desain 3: Neon — latar hitam, foto besar berbingkai spektrum yang menyala =====
 export const JourneyCardNeon = React.forwardRef(({ data, pesan, guru, avatar }, ref) => {
   const theme = {
     currentBg: '#0B0D12', idleBg: '#12151C', idleBorder: 'rgba(255,255,255,0.28)', idleIcon: 'rgba(255,255,255,0.35)', idleLine: 'rgba(255,255,255,0.22)',
     label: '#ffffff', idleLabel: 'rgba(255,255,255,0.45)', pin: '#ffffff', pinRing: '#0B0D12', pinText: INK, meterIdle: 'rgba(255,255,255,0.14)', glow: true,
   };
-  const current = data.currentLabel;
+  const here = hereStage(data.stages);
+  const spectrum = `linear-gradient(135deg, ${Object.values(STAGE_COLORS).map((c) => c.solid).join(', ')})`;
   const stats = [
     { k: 'tahap', v: `${data.tuntas}/${data.total}`, l: 'tahap tuntas' },
     { k: 'persen', v: `${data.persen}%`, l: 'perjalanan' },
-    { k: 'kini', v: current ? current.replace(/^Hafalan /, '') : 'Khatam', l: current ? 'sedang ditempuh' : 'semua tahap' },
+    { k: 'kini', v: data.currentLabel ? data.currentLabel.replace(/^Hafalan /, '') : 'Khatam', l: data.currentLabel ? 'sedang ditempuh' : 'semua tahap' },
   ];
   return (
-    <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', borderRadius: 28, background: '#0B0D12', color: '#fff', fontFamily: SANS }}>
+    <div ref={ref} style={{ width: CARD_W, height: CARD_H, position: 'relative', overflow: 'hidden', background: '#0B0D12', color: '#fff', fontFamily: SANS }}>
       <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 5, display: 'flex' }}>
         {Object.values(STAGE_COLORS).map((c) => <span key={c.solid} style={{ flex: 1, background: c.solid }} />)}
       </div>
-      <div style={{ position: 'relative', height: '100%', boxSizing: 'border-box', padding: '32px 34px 18px', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ position: 'relative', height: '100%', boxSizing: 'border-box', padding: '30px 32px 16px', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Mark dark />
           <div style={{ fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,0.55)' }}>{data.tanggal}</div>
         </div>
 
-        <div style={{ marginTop: 32, fontSize: 11, fontWeight: 700, letterSpacing: 2.2, textTransform: 'uppercase', color: 'rgba(255,255,255,0.55)' }}>{data.judul}</div>
-        <div style={{ marginTop: 8, fontSize: nameSize(data.nama, 40, 30), lineHeight: 1.02, fontWeight: 800, letterSpacing: -1.5 }}>{nameText(data.nama)}</div>
-        {data.subjudul && <div style={{ marginTop: 8, fontSize: 13.5, color: 'rgba(255,255,255,0.6)' }}>{data.subjudul}</div>}
-
-        <div style={{ marginTop: 26 }}>
-          <JourneyTrack stages={data.stages} width={472} node={48} theme={theme} avatar={avatar} name={data.nama} marker={30} meters showRating={data.showRating} />
+        <div style={{ marginTop: 22, display: 'flex', alignItems: 'center', gap: 22 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', color: 'rgba(255,255,255,0.55)' }}>{data.judul}</div>
+            <div style={{ marginTop: 8, fontSize: nameSize(data.nama, 34, 26), lineHeight: 1.04, fontWeight: 800, letterSpacing: -1.2 }}>{nameText(data.nama)}</div>
+            {data.subjudul && <div style={{ marginTop: 8, fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>{data.subjudul}</div>}
+          </div>
+          <div style={{ width: 196, height: 196, borderRadius: 40, padding: 4, boxSizing: 'border-box', flexShrink: 0, background: spectrum,
+            boxShadow: '0 0 40px rgba(79,107,255,0.35), 0 0 70px rgba(162,89,255,0.2)' }}>
+            <BigPhoto src={avatar} name={data.nama} width={188} radius={36} fallback={colorOf(here.key).solid} />
+          </div>
         </div>
 
-        <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', borderTop: '1px solid rgba(255,255,255,0.1)', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+        <div style={{ marginTop: 16 }}>
+          <JourneyTrack stages={data.stages} width={476} node={46} theme={theme} avatar={avatar} name={data.nama} marker={28} meters showRating={data.showRating} />
+        </div>
+
+        <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', borderTop: '1px solid rgba(255,255,255,0.1)', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
           {stats.map((st, i) => (
-            <div key={st.k} style={{ padding: '12px 0 12px', paddingLeft: i === 0 ? 0 : 16, borderLeft: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.1)' }}>
-              <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.6, lineHeight: 1.05, whiteSpace: 'nowrap' }}>{st.v}</div>
+            <div key={st.k} style={{ padding: '10px 0', paddingLeft: i === 0 ? 0 : 16, borderLeft: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.1)' }}>
+              <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: -0.6, lineHeight: 1.05, whiteSpace: 'nowrap' }}>{st.v}</div>
               <div style={{ marginTop: 3, fontSize: 10.5, color: 'rgba(255,255,255,0.55)' }}>{st.l}</div>
             </div>
           ))}
         </div>
 
         {data.showRating && (
-          <div style={{ marginTop: 12, display: 'flex', gap: 16, fontSize: 10.5, color: 'rgba(255,255,255,0.6)' }}>
+          <div style={{ marginTop: 10, display: 'flex', gap: 16, fontSize: 10.5, color: 'rgba(255,255,255,0.6)' }}>
             {['sangat_kuat', 'kuat', 'perlu_diperbaiki'].map((k) => (
               <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <RatingMeter value={k} color="#ffffff" idle="rgba(255,255,255,0.18)" size={5} />{ratingLabel(k)}
@@ -370,9 +406,9 @@ export const JourneyCardNeon = React.forwardRef(({ data, pesan, guru, avatar }, 
           </div>
         )}
 
-        <div style={{ marginTop: 12, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontSize: 13, lineHeight: 1.55, color: 'rgba(255,255,255,0.82)', ...clamp(3) }}>{quote(pesan, data)}</div>
-          <div style={{ marginTop: 6, fontSize: 11.5, fontWeight: 700 }}>{guru || 'Guru LPQ Al-Muhajirun'} <span style={{ fontWeight: 500, color: 'rgba(255,255,255,0.55)' }}>· Guru Pengajar</span></div>
+        <div style={{ marginTop: 8, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <div style={{ fontSize: 12.5, lineHeight: 1.5, color: 'rgba(255,255,255,0.82)', ...clamp(3) }}>{quote(pesan, data)}</div>
+          <div style={{ marginTop: 5, fontSize: 11.5, fontWeight: 700 }}>{guru || 'Guru LPQ Al-Muhajirun'} <span style={{ fontWeight: 500, color: 'rgba(255,255,255,0.55)' }}>· Guru Pengajar</span></div>
         </div>
         <ContactFooter dark textColor="rgba(255,255,255,0.6)" iconColor="#ffffff" />
       </div>
