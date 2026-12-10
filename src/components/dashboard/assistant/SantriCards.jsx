@@ -8,11 +8,11 @@ export const CARD_W = 540;
 export const CARD_H = 675;
 
 const LOGO = '/logo-lpq-al-muhajirun.webp';
-const ARABIC = "'Amiri', 'Noto Naskh Arabic', 'Scheherazade New', serif";
-const SANS = "'Outfit', 'Poppins', system-ui, sans-serif";
+export const ARABIC = "'Amiri', 'Noto Naskh Arabic', 'Scheherazade New', serif";
+export const SANS = "'Outfit', 'Poppins', system-ui, sans-serif";
 
 // Pola bintang delapan khas geometri Islam, sangat tipis sebagai tekstur.
-const StarPattern = ({ id, color, opacity }) => (
+export const StarPattern = ({ id, color, opacity }) => (
   <svg width={CARD_W} height={CARD_H} style={{ position: 'absolute', inset: 0, opacity }} aria-hidden="true">
     <defs>
       <pattern id={id} width="54" height="54" patternUnits="userSpaceOnUse">
@@ -25,12 +25,12 @@ const StarPattern = ({ id, color, opacity }) => (
 );
 
 // Cahaya aurora sebagai gradien radial (tanpa filter blur, agar sama di semua browser saat diekspor).
-const Blob = ({ style }) => {
+export const Blob = ({ style }) => {
   const { background, ...rest } = style;
   return <div aria-hidden="true" style={{ position: 'absolute', borderRadius: '9999px', ...rest, background: `radial-gradient(circle, ${background} 0%, transparent 70%)` }} />;
 };
 
-const Brand = ({ dark }) => (
+export const Brand = ({ dark }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
     <div style={{ width: 46, height: 46, borderRadius: 9999, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
       boxShadow: dark ? '0 0 0 3px rgba(251,191,36,0.35)' : '0 0 0 3px rgba(13,148,136,0.18)' }}>
@@ -58,7 +58,7 @@ const ContactIcon = ({ name, color }) => (
 const websiteLabel = (url) => String(url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
 
 // Footer kontak resmi lembaga: alamat, website, dan Instagram (bila tersedia).
-const ContactFooter = ({ dark, iconColor, textColor }) => {
+export const ContactFooter = ({ dark, iconColor, textColor }) => {
   const text = textColor || (dark ? 'rgba(255,255,255,0.72)' : '#3f5f64');
   const icon = iconColor || (dark ? '#5eead4' : '#0d9488');
   const items = [
@@ -85,7 +85,7 @@ const ContactFooter = ({ dark, iconColor, textColor }) => {
   );
 };
 
-const Signature = ({ guru, dark, label = 'Guru Pengajar' }) => (
+export const Signature = ({ guru, dark, label = 'Guru Pengajar' }) => (
   <div style={{ textAlign: 'right', minWidth: 170 }}>
     <div style={{ height: 1, background: dark ? 'rgba(255,255,255,0.35)' : 'rgba(15,47,54,0.25)', marginBottom: 8 }} />
     <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 14, color: dark ? '#fff' : '#0f2f36' }}>{guru || 'Guru LPQ Al-Muhajirun'}</div>
@@ -97,7 +97,7 @@ const Signature = ({ guru, dark, label = 'Guru Pengajar' }) => (
 const BUILDING = '/institution/gedung-lpq-blur.webp';
 
 // Foto gedung LPQ sebagai latar: diburamkan tipis lalu ditutup lapisan warna agar teks tetap kontras.
-const BuildingBackdrop = ({ overlay, position = 'center 40%', height = CARD_H }) => (
+export const BuildingBackdrop = ({ overlay, position = 'center 40%', height = CARD_H }) => (
   <>
     <img src={BUILDING} alt="" aria-hidden="true" crossOrigin="anonymous"
       style={{ position: 'absolute', left: 0, top: 0, width: CARD_W, height, objectFit: 'cover', objectPosition: position }} />
@@ -106,12 +106,12 @@ const BuildingBackdrop = ({ overlay, position = 'center 40%', height = CARD_H })
 );
 
 // Spasi tak terputus: label pendek seperti "Jilid 1B" tidak boleh terbelah saat diekspor di HP.
-const nb = (text) => String(text || '').replace(/ /g, '\u00a0');
+export const nb = (text) => String(text || '').replace(/ /g, '\u00a0');
 
 export const initialsOf = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || '?';
 
 // Avatar bulat dengan cincin gradasi; tanpa foto memakai inisial.
-const Avatar = ({ src, name, size, ring = 'linear-gradient(135deg, #fde68a, #5eead4 50%, #a78bfa)', ringWidth = 5, glow }) => (
+export const Avatar = ({ src, name, size, ring = 'linear-gradient(135deg, #fde68a, #5eead4 50%, #a78bfa)', ringWidth = 5, glow }) => (
   <div style={{ width: size, height: size, borderRadius: 9999, padding: ringWidth, background: ring, boxShadow: glow, boxSizing: 'border-box', flexShrink: 0 }}>
     <div style={{ width: '100%', height: '100%', borderRadius: 9999, overflow: 'hidden', background: 'linear-gradient(135deg, #0d9488, #6366f1)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0 0 0 3px rgba(255,255,255,0.9)' }}>

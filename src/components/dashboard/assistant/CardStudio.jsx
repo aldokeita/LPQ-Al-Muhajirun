@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Award, Cake, Check, Copy, Download, Contact, Loader2, Share2, Sparkles } from 'lucide-react';
+import { AlertTriangle, Award, Cake, Check, Copy, Download, Contact, Footprints, Loader2, Share2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -9,19 +9,24 @@ import { cn } from '@/lib/utils';
 import { fetchSantriMonthAttendance, fetchSantriProfile, fetchSantriSnapshots, requestCardCaption, requestCardNote } from '@/lib/assistantAlertAdapters';
 import { getCardFontEmbedCSS } from '@/lib/cardFonts';
 import { copyText, loadAvatar, renderCardBlob, ScaledPreview, useArabicFont } from '@/components/dashboard/assistant/cardExport';
-import { buildJilidCard, buildProfilCard, buildUltahCard, cardFileName, defaultUltahUsia, upcomingBirthday, DEFAULT_CAPTION, DEFAULT_PESAN, fillCaption } from '@/lib/santriCards';
+import { buildJilidCard, buildProfilCard, buildUltahCard, cardFileName, formatTanggal, defaultUltahUsia, upcomingBirthday, DEFAULT_CAPTION, DEFAULT_PESAN, fillCaption } from '@/lib/santriCards';
 import { JILID_DESIGNS, ProfilCard, ULTAH_DESIGNS } from '@/components/dashboard/assistant/SantriCards';
+import { JOURNEY_DESIGNS } from '@/components/dashboard/assistant/JourneyCards';
+import JourneyEditor, { useSantriJourney } from '@/components/dashboard/assistant/JourneyEditor';
+import { DEFAULT_JOURNEY_JUDUL } from '@/lib/hafalanJourney';
 
 const JENIS = [
   { id: 'jilid', label: 'Apresiasi naik jilid', icon: Award },
   { id: 'profil', label: 'Profil kehadiran & hafalan', icon: Contact },
   { id: 'ultah', label: 'Ucapan ulang tahun', icon: Cake },
+  { id: 'perjalanan', label: 'Kartu perjalanan hafalan', icon: Footprints },
 ];
 
 // Jenis kartu yang punya beberapa desain; pilihan desain diingat per jenis di perangkat ini.
 const DESIGN_SETS = {
   jilid: { key: 'lpq.card.jilid-design', list: JILID_DESIGNS, label: 'Desain kartu naik jilid' },
   ultah: { key: 'lpq.card.ultah-design', list: ULTAH_DESIGNS, label: 'Desain kartu ulang tahun' },
+  perjalanan: { key: 'lpq.card.perjalanan-design', list: JOURNEY_DESIGNS, label: 'Desain poster perjalanan hafalan' },
 };
 const readDesign = (jenis) => {
   const set = DESIGN_SETS[jenis];
@@ -40,15 +45,23 @@ const ultahHint = (profile) => {
   return `Ulang tahun ke-${next.usia ?? usia}: ${next.tanggal} (${kapan}). Kartu bisa dibuat dan dikirim kapan saja; ubah usia bila perlu.`;
 };
 
-const SHARE_TITLE = { jilid: 'Kartu apresiasi naik jilid', profil: 'Profil perkembangan santri', ultah: 'Kartu ucapan ulang tahun' };
+const SHARE_TITLE = { jilid: 'Kartu apresiasi naik jilid', profil: 'Profil perkembangan santri', ultah: 'Kartu ucapan ulang tahun', perjalanan: 'Peta perjalanan hafalan' };
 
-const CardStudio = ({ roster, guruName, aiEnabled = true, focusSantriId }) => {
+// Teks bawaan kartu perjalanan; guru bisa mengubahnya sebelum poster dibuat.
+const defaultJourneyInfo = (profile, kelasName) => ({
+  judul: DEFAULT_JOURNEY_JUDUL,
+  nama: String(profile?.nama_lengkap || '').trim(),
+  subjudul: kelasName ? `Kelas ${kelasName}` : (profile?.jilid ? `Santri ${profile.jilid}` : ''),
+  showRating: true,
+});
+
+const CardStudio = ({ roster, guruName, aiEnabled = true, focusSantriId, kelasName = '' }) => {
   useArabicFont();
   // Siapkan font tertanam sejak studio dibuka agar ekspor pertama tidak menunggu.
   useEffect(() => { getCardFontEmbedCSS(); }, []);
   const [santriId, setSantriId] = useState(focusSantriId && roster.some((r) => r.id === focusSantriId) ? focusSantriId : '');
   const [jenis, setJenis] = useState('jilid');
-  const [designs, setDesigns] = useState(() => ({ jilid: readDesign('jilid'), ultah: readDesign('ultah') }));
+  const [designs, setDesigns] = useState(() => ({ jilid: readDesign('jilid'), ultah: readDesign('ultah'), perjalanan: readDesign('perjalanan') }));
   const designSet = DESIGN_SETS[jenis] || null;
   const design = designSet ? designs[jenis] : null;
   const chooseDesign = (id) => {
@@ -70,6 +83,8 @@ const CardStudio = ({ roster, guruName, aiEnabled = true, focusSantriId }) => {
   const [copied, setCopied] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const cardRef = useRef(null);
+  const journeyState = useSantriJourney(santriId, jenis === 'perjalanan');
+  const [journeyInfo, setJourneyInfo] = useState(() => defaultJourneyInfo(null, kelasName));
 
   useEffect(() => {
     if (!santriId) return undefined;
@@ -101,14 +116,30 @@ const CardStudio = ({ roster, guruName, aiEnabled = true, focusSantriId }) => {
 
   useEffect(() => { setPesan(DEFAULT_PESAN[jenis]); }, [jenis, santriId]);
   useEffect(() => { setUsiaInput(''); }, [santriId]);
+  useEffect(() => { setJourneyInfo(defaultJourneyInfo(profile, kelasName)); }, [profile, kelasName]);
 
   const jilidData = profile ? buildJilidCard(profile) : null;
   const profilData = profile ? buildProfilCard(profile, snapshot, { bulanan }) : null;
   const ultahData = profile ? buildUltahCard(profile, { usia: usiaInput === '' ? undefined : Number(usiaInput) }) : null;
   const captionVars = { nama: jilidData?.panggilan, ke: jilidData?.ke, bulan: profilData?.bulan, shalih: ultahData?.shalih };
-  const cardData = { jilid: jilidData, ultah: ultahData }[jenis];
-  // AI penulis pesan/caption belum mengenal kartu ulang tahun.
-  const canUseAi = aiEnabled && jenis !== 'ultah';
+  const journey = journeyState.journey;
+  const perjalananData = profile && journey ? {
+    ...journeyInfo,
+    nama: journeyInfo.nama.trim() || jilidData?.panggilan || 'Ananda',
+    judul: journeyInfo.judul.trim() || DEFAULT_JOURNEY_JUDUL,
+    subjudul: journeyInfo.subjudul.trim(),
+    panggilan: jilidData?.panggilan,
+    stages: journey.stages,
+    tuntas: journey.tuntas,
+    total: journey.total,
+    persen: journey.persen,
+    currentLabel: journey.current?.label || null,
+    tanggal: formatTanggal(new Date()),
+  } : null;
+  const cardData = { jilid: jilidData, ultah: ultahData, perjalanan: perjalananData }[jenis];
+  // AI penulis pesan/caption belum mengenal kartu ulang tahun dan kartu perjalanan.
+  const canUseAi = aiEnabled && jenis !== 'ultah' && jenis !== 'perjalanan';
+  const cardReady = jenis !== 'perjalanan' || Boolean(perjalananData);
 
   // Caption bawaan diisi ulang saat santri, jenis kartu, atau data berganti.
   useEffect(() => {
@@ -240,6 +271,10 @@ const CardStudio = ({ roster, guruName, aiEnabled = true, focusSantriId }) => {
           </div>
         )}
 
+        {jenis === 'perjalanan' && santriId && profile && (
+          <JourneyEditor state={journeyState} info={journeyInfo} onInfoChange={setJourneyInfo} />
+        )}
+
         {santriId && profile && (
           <div className="grid gap-1.5">
             <div className="flex items-end justify-between gap-2">
@@ -279,7 +314,7 @@ const CardStudio = ({ roster, guruName, aiEnabled = true, focusSantriId }) => {
           </div>
         )}
 
-        {santriId && profile && (
+        {santriId && profile && cardReady && (
           <div className="flex flex-wrap gap-2">
             {canShare && (
               <Button type="button" className="attention-action-primary" onClick={() => exportCard('share')} disabled={isExporting}>
@@ -314,7 +349,12 @@ const CardStudio = ({ roster, guruName, aiEnabled = true, focusSantriId }) => {
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{error}
           </p>
         )}
-        {santriId && !isLoading && profile && (
+        {santriId && !isLoading && profile && jenis === 'perjalanan' && !perjalananData && (
+          <p className="flex items-center gap-2 self-center text-sm text-muted-foreground" role="status">
+            {journeyState.isLoading ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Menyiapkan peta perjalanan…</> : 'Peta perjalanan belum dapat ditampilkan.'}
+          </p>
+        )}
+        {santriId && !isLoading && profile && cardReady && (
           <ScaledPreview>
             {DesignCard
               ? <DesignCard ref={cardRef} data={cardData} pesan={pesan} guru={guruName} avatar={avatar} />

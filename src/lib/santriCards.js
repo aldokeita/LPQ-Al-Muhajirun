@@ -26,6 +26,7 @@ export const fillPesan = (text, { nama, ke, usia, shalih } = {}) => String(text 
 export const DEFAULT_PESAN = {
   jilid: 'Alhamdulillah, {nama} telah naik ke {ke}. Terima kasih atas ketekunan dan semangatnya. Semoga Allah memudahkan langkah berikutnya dalam belajar Al-Qur\'an.',
   profil: 'Terus semangat mengaji, {nama}! Pertahankan kehadiran dan ulangi hafalan bersama Ayah dan Bunda di rumah.',
+  perjalanan: 'Masya Allah, {nama} terus melangkah dalam perjalanan hafalannya. Terima kasih atas kesungguhannya; semoga Allah mudahkan sampai garis akhir.',
   ultah: 'Selamat milad, {nama}! Semoga Allah memberkahi umurmu, menjadikanmu anak {shalih} yang cinta Al-Qur\'an, dan berbakti kepada Ayah dan Bunda. Aamiin.',
 };
 
@@ -36,6 +37,7 @@ export const CAPTION_FOOTER = '#LPQAlMuhajirun #MetodeQiroati #BelajarAlQuran #B
 export const DEFAULT_CAPTION = {
   jilid: 'Alhamdulillah, selamat untuk ananda {nama} yang telah naik ke {ke}! 🎉\n\nTerima kasih atas ketekunannya, dan terima kasih Ayah Bunda atas dukungannya. Semoga Allah mudahkan langkah berikutnya dalam belajar Al-Qur\'an. 🤲',
   profil: 'Perkembangan belajar ananda {nama} bulan {bulan} 📖\n\nTerus semangat mengaji, dan ulangi hafalan bersama Ayah dan Bunda di rumah. Semoga Allah mudahkan. 🤲',
+  perjalanan: 'Perjalanan hafalan ananda {nama} 🚶📖\n\nSetiap langkah kecil adalah kebaikan. Terima kasih Ayah Bunda atas dukungannya di rumah; semoga Allah mudahkan sampai garis akhir. 🤲',
   ultah: 'Barakallahu fii umrik, ananda {nama}! 🎉🎂\n\nSemoga Allah memberkahi usiamu, menjadikanmu anak {shalih} yang cinta Al-Qur\'an, dan menjadi penyejuk hati Ayah dan Bunda. Aamiin. 🤲',
 };
 
@@ -202,6 +204,6 @@ export const cardFileName = (jenis, nama, tanggal = new Date()) => {
   const slug = String(nama || 'santri').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'santri';
   const d = tanggal instanceof Date ? tanggal : new Date(tanggal);
   const stamp = Number.isNaN(d.getTime()) ? '' : `-${d.toISOString().slice(0, 10)}`;
-  const label = { jilid: 'naik-jilid', ultah: 'ulang-tahun' }[jenis] || 'profil';
+  const label = { jilid: 'naik-jilid', ultah: 'ulang-tahun', perjalanan: 'perjalanan-hafalan' }[jenis] || 'profil';
   return `kartu-${label}-${slug}${stamp}.png`;
 };

@@ -721,6 +721,7 @@ const AiWorkspace = ({ className, guruName }) => {
           {classId && tab === 'kartu' && (
             <Suspense fallback={<p className="flex items-center gap-2 py-6 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Memuat…</p>}>
               <CardStudio key={`${classId}-${roster.length}`} roster={roster} guruName={guruName}
+                kelasName={classes.find((c) => c.id === classId)?.nama_kelas || ''}
                 focusSantriId={focus?.classId === classId ? focus.santriId : null} />
             </Suspense>
           )}
