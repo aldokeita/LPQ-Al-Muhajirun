@@ -44,14 +44,14 @@ const STAGE_ICON_PATHS = {
       <path d="M12 7v13.5" />
     </>
   ),
-  // Huruf ghain (غ): bacaan gharib.
+  // Huruf ghain (غ): bacaan gharib. Ukuran dan posisi diukur agar ekornya tidak terpotong kotak 24×24.
   gharib: (
-    <text x="12" y="15" textAnchor="middle" fontFamily={ARABIC} fontWeight="700" fontSize="22" fill="currentColor" stroke="currentColor" strokeWidth="0.7"
+    <text x="9.8" y="13.8" textAnchor="middle" fontFamily={ARABIC} fontWeight="700" fontSize="19" fill="currentColor" stroke="currentColor" strokeWidth="0.6"
       style={{ fontFamily: ARABIC }}>غ</text>
   ),
   // Huruf ta (ت): tajwid adalah ilmu melafalkan huruf dengan benar.
   tajwid: (
-    <text x="12" y="17.2" textAnchor="middle" fontFamily={ARABIC} fontWeight="700" fontSize="27" fill="currentColor" stroke="none"
+    <text x="12" y="18.4" textAnchor="middle" fontFamily={ARABIC} fontWeight="700" fontSize="27" fill="currentColor" stroke="none"
       style={{ fontFamily: ARABIC }}>ت</text>
   ),
   finishing: (
