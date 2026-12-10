@@ -9,8 +9,8 @@ export const JOURNEY_STAGES = [
   { key: 'doa', label: 'Doa Harian', short: 'Doa', category: 'Doa' },
   { key: 'sholat', label: 'Bacaan Sholat', short: 'Sholat', category: 'Sholat' },
   { key: 'surat', label: 'Surat Pendek', short: 'Surat', category: 'Surat' },
-  { key: 'gharib', label: 'Hafalan Gharib', short: 'Gharib', category: null },
-  { key: 'tajwid', label: 'Hafalan Tajwid', short: 'Tajwid', category: null },
+  { key: 'gharib', label: 'Gharib', short: 'Gharib', category: null },
+  { key: 'tajwid', label: 'Tajwid', short: 'Tajwid', category: null },
   { key: 'finishing', label: 'Finishing', short: 'Finishing', category: null },
 ];
 
